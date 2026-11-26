@@ -34,6 +34,13 @@ class Backend final : public QObject {
     Q_PROPERTY(QString detailError READ detailError NOTIFY detailChanged)
     Q_PROPERTY(QString sessionError READ sessionError NOTIFY sessionChanged)
     Q_PROPERTY(QString writeError READ writeError NOTIFY writeChanged)
+    Q_PROPERTY(QStringList professional READ professional NOTIFY sessionChanged)
+    Q_PROPERTY(QVariant proData READ proData NOTIFY proChanged)
+    Q_PROPERTY(QString proOperation READ proOperation NOTIFY proChanged)
+    Q_PROPERTY(QString proId READ proId NOTIFY proChanged)
+    Q_PROPERTY(bool proLoading READ proLoading NOTIFY proChanged)
+    Q_PROPERTY(bool proMore READ proMore NOTIFY proChanged)
+    Q_PROPERTY(QString proError READ proError NOTIFY proChanged)
 
 public:
     explicit Backend(bool demo, QObject *parent = nullptr);
@@ -63,6 +70,13 @@ public:
     QString detailError() const { return m_detailError; }
     QString sessionError() const { return m_sessionError; }
     QString writeError() const { return m_writeError; }
+    QStringList professional() const { return m_professional; }
+    QVariant proData() const { return m_proData; }
+    QString proOperation() const { return m_proOperation; }
+    QString proId() const { return m_proId; }
+    bool proLoading() const { return m_proLoading; }
+    bool proMore() const { return m_proMore; }
+    QString proError() const { return m_proError; }
     bool captureReady() const;
 
     Q_INVOKABLE void browse(const QString &kind);
@@ -83,6 +97,8 @@ public:
     Q_INVOKABLE void moveItem(const QString &id, const QString &stage);
     Q_INVOKABLE void clearWriteError();
     Q_INVOKABLE void copyId();
+    // Authorized Professional reads only: operation names come from the profile, filters from a fixed list.
+    Q_INVOKABLE void proLoad(const QString &operation, const QString &id, const QVariantMap &filters);
 
 signals:
     void sessionChanged();
@@ -90,6 +106,7 @@ signals:
     void indexChanged();
     void detailChanged();
     void writeChanged();
+    void proChanged();
     void writeSucceeded();
 
 private:
@@ -118,6 +135,12 @@ private:
     bool m_ready = false, m_loading = false, m_detailLoading = false;
     bool m_writing = false, m_inspecting = false, m_stopping = false;
     QString m_sessionError, m_indexError, m_detailError, m_writeError;
+    QStringList m_professional;
+    QVariant m_proData;
+    QString m_proOperation, m_proId, m_proError;
+    bool m_proLoading = false, m_proMore = false;
+    quint64 m_proSerial = 0;
+    QJsonObject m_meta;
     QString m_workspace = QStringLiteral("people");
     QString m_query, m_taskView = QStringLiteral("all"), m_sort = QStringLiteral("name");
     int m_offset = 0, m_nextOffset = -1;

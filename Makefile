@@ -1,4 +1,4 @@
-.PHONY: build install test check fmt web build-web desktop
+.PHONY: build install test check fmt web build-web desktop desktop-test
 build:
 	go build -buildvcs=false -o bin/tidecontacts ./cmd/tidecontacts
 install:
@@ -45,6 +45,10 @@ extension-demo:
 	mkdir -p bin/extensions/relationship-digest
 	go build -buildvcs=false -o bin/extensions/relationship-digest/relationship-digest ./examples/extensions/relationship-digest
 	cp examples/extensions/relationship-digest/extension.toml bin/extensions/relationship-digest/
+
+# Formatting and amount logic of the desktop Professional views (Node, no network).
+desktop-test:
+	node --test desktop/test
 
 .PHONY: smoke-extensions
 smoke-extensions: build

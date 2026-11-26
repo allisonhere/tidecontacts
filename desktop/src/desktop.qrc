@@ -6,5 +6,7 @@
         <file>RecordPane.qml</file>
         <file>CommandPalette.qml</file>
         <file>RecordEditor.qml</file>
+        <file>ProView.qml</file>
+        <file>Pro.js</file>
     </qresource>
 </RCC>

@@ -153,6 +153,7 @@ The Qt desktop client uses the terminal's movement and record keys. They apply o
 | l, Enter | Open the record and focus its dossier |
 | h, Esc | Back to the index (or the previous linked record) |
 | 1–6 | People, Organizations, Tasks, Activities, Projects, Pipelines |
+| 7 / 8 / 9 | Professional Sales / Business / Automation, when the session is authorized. Read-only: `[`/`]` change view, the record button opens a record, Esc leaves it, `j`/`k` scroll, `/` focuses the filter |
 | / , Ctrl+K | Find in the workspace |
 | n / e | New / edit |
 | c / R | Complete / reopen the open task (revision-checked) |

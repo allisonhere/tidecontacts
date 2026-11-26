@@ -12,7 +12,7 @@ FocusScope {
     readonly property string kind: backend.recordKind
     readonly property var record: backend.record
     readonly property var dossier: backend.dossier
-    readonly property bool hasRecord: !backend.detailLoading && backend.recordId.length > 0 && backend.detailError.length === 0
+    readonly property bool hasRecord: visible && !backend.detailLoading && backend.recordId.length > 0 && backend.detailError.length === 0
                                       && Object.keys(backend.record).length > 0
     readonly property bool isContact: kind === "people" || kind === "organizations"
     readonly property string heading: kind === "people" || kind === "organizations" ? (record.DisplayName || qsTr("Unnamed contact"))

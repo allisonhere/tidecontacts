@@ -128,6 +128,10 @@ void Backend::readLaunch()
             return;
         }
         m_launchTimeout.stop();
+        m_professional.clear();
+        for (const auto &entry : data.toObject().value("professional").toArray())
+            if (entry.isString())
+                m_professional << entry.toString();
         m_ready = true;
         emit sessionChanged();
         loadIndex(true);
@@ -196,10 +200,11 @@ void Backend::request(const QByteArray &method, const QUrl &url, const QJsonObje
         }
         const auto envelope = QJsonDocument::fromJson(reply->readAll()).object();
         if (status >= 200 && status < 300 && reply->error() == QNetworkReply::NoError) {
-            if (envelope.value("schema_version").toInt() != 1 || !envelope.value("data").isObject()) {
+            if (envelope.value("schema_version").toInt() != 1 || !(envelope.value("data").isObject() || envelope.value("data").isArray())) {
                 receive({}, tr("The service returned an unexpected response."));
                 return;
             }
+            m_meta = envelope.value("meta").toObject();
             receive(envelope.value("data"), {});
             return;
         }
@@ -527,4 +532,41 @@ bool Backend::captureReady() const
 {
     return m_ready && !m_loading && !m_detailLoading && !m_rows.isEmpty() && !m_record.isEmpty()
         && m_record.value(QStringLiteral("ID")).toString() == m_rows.first().toMap().value(QStringLiteral("ID")).toString();
+}
+
+void Backend::proLoad(const QString &operation, const QString &id, const QVariantMap &filters)
+{
+    static const QRegularExpression name("^[a-z][a-z-]{0,40}$");
+    static const QStringList allowed{"q", "period", "currency", "date", "offset"};
+    static const QRegularExpression idShape("^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$");
+    if (!m_ready || !name.match(operation).hasMatch() || !m_professional.contains(operation) || !(id.isEmpty() || idShape.match(id).hasMatch())) {
+        m_proError = tr("This Professional view is not available.");
+        m_proLoading = false;
+        emit proChanged();
+        return;
+    }
+    const auto serial = ++m_proSerial;
+    m_proOperation = operation;
+    m_proId = id;
+    m_proError.clear();
+    m_proLoading = true;
+    emit proChanged();
+
+    QUrl url = endpoint(QStringLiteral("pro"), operation, id);
+    QUrlQuery query;
+    for (auto it = filters.constBegin(); it != filters.constEnd(); ++it) {
+        const auto value = it.value().toString().trimmed();
+        if (allowed.contains(it.key()) && !value.isEmpty() && value != QLatin1String("0"))
+            query.addQueryItem(it.key(), value);
+    }
+    url.setQuery(query);
+    request("GET", url, {}, [this, serial](const QJsonValue &data, const QString &error) {
+        if (serial != m_proSerial)
+            return;
+        m_proLoading = false;
+        m_proError = error;
+        m_proMore = error.isEmpty() && m_meta.value("possibly_truncated").toBool();
+        m_proData = error.isEmpty() ? data.toVariant() : QVariant();
+        emit proChanged();
+    });
 }

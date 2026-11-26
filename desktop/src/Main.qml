@@ -29,6 +29,13 @@ ApplicationWindow {
     readonly property bool hasRail: width >= 1010
     readonly property bool sceneHasRecord: recordPane.visible && recordPane.hasRecord
     readonly property bool dialogOpen: editor.visible || confirm.visible || keys.visible || commandPalette.visible
+    // Professional workspaces appear only for operations the service authorizes for this session.
+    property string proSpace: ""
+    readonly property var proWorkspaces: [
+        { key: "sales", label: qsTr("Sales"), needs: ["opportunities", "sales-pipelines", "customers", "products"] },
+        { key: "business", label: qsTr("Business"), needs: ["pulse", "briefing", "forecast", "rescue", "watchtower", "concentration", "renewals", "targets", "scenarios", "replay", "reports"] },
+        { key: "automation", label: qsTr("Automation"), needs: ["rules", "runs", "approvals", "playbooks", "schedules"] }
+    ].filter(entry => entry.needs.some(need => backend.professional.indexOf(need) >= 0))
     // Single-letter keys act only when no text field or combo box owns the keyboard.
     readonly property bool typing: activeFocusItem !== null && (activeFocusItem.hasOwnProperty("cursorPosition") || activeFocusItem.hasOwnProperty("popup"))
     readonly property bool keysActive: backend.ready && !dialogOpen && !backend.writing && !typing
@@ -51,7 +58,15 @@ ApplicationWindow {
     ]
     readonly property var scope: workspaces.find(entry => entry.key === backend.workspace) || workspaces[0]
 
+    function choosePro(space) {
+        if (!proWorkspaces.some(entry => entry.key === space))
+            return
+        proSpace = space
+        Qt.callLater(() => proView.forceActiveFocus(Qt.OtherFocusReason))
+    }
+
     function chooseWorkspace(kind) {
+        proSpace = ""
         if (kind !== backend.workspace) {
             searchWait.stop()
             backend.browse(kind)
@@ -94,6 +109,10 @@ ApplicationWindow {
     }
 
     function findRecord() {
+        if (proSpace !== "") {
+            proView.focusSearch()
+            return
+        }
         if (root.compact) {
             while (backend.nested)
                 backend.back()
@@ -117,6 +136,10 @@ ApplicationWindow {
     }
 
     function listMove(delta) {
+        if (proSpace !== "") {
+            proView.scrollBy(delta * 56)
+            return
+        }
         if (recordPane.activeFocus || !indexPane.visible) {
             if (recordPane.isBoard)
                 recordPane.boardStep(delta > 0 ? 1 : -1)
@@ -130,6 +153,10 @@ ApplicationWindow {
         recordList.positionViewAtIndex(recordList.currentIndex, ListView.Contain)
     }
     function listEdge(last) {
+        if (proSpace !== "") {
+            proView.scrollEdge(last)
+            return
+        }
         if (recordPane.activeFocus || !indexPane.visible) {
             if (recordPane.isBoard)
                 recordPane.boardStep(last ? 1000 : -1000)
@@ -143,6 +170,8 @@ ApplicationWindow {
         recordList.positionViewAtIndex(recordList.currentIndex, ListView.Contain)
     }
     function openCurrent() {
+        if (proSpace !== "")
+            return
         if (!indexPane.visible) {
             recordPane.requestFocus()
             return
@@ -155,6 +184,10 @@ ApplicationWindow {
         }
     }
     function cycleView(step) {
+        if (proSpace !== "") {
+            proView.cycleTab(step)
+            return
+        }
         const wrap = (list, key) => list[(list.findIndex(entry => entry.key === key) + step + list.length) % list.length].key
         if (backend.workspace === "tasks")
             backend.setTaskView(wrap(taskViews, backend.taskView))
@@ -239,6 +272,7 @@ ApplicationWindow {
         const has = recordPane.hasRecord
         const linkable = has && ["people", "organizations", "projects"].includes(backend.recordKind)
         const out = workspaces.map((entry, index) => ({ label: qsTr("Go to %1").arg(entry.label), hint: String(index + 1), enabled: true, run: () => chooseWorkspace(entry.key) }))
+            .concat(proWorkspaces.map((entry, index) => ({ label: qsTr("Go to %1 (Professional)").arg(entry.label), hint: String(index + 7), enabled: true, run: () => choosePro(entry.key) })))
         const more = [
             { label: qsTr("Find in this workspace"), hint: "/", enabled: true, run: () => findRecord() },
             { label: qsTr("New record"), hint: "n", enabled: addRecord.visible && addRecord.enabled, run: () => startEdit(true) },
@@ -265,6 +299,9 @@ ApplicationWindow {
     Key { sequence: "4"; run: () => root.chooseWorkspace("activities") }
     Key { sequence: "5"; run: () => root.chooseWorkspace("projects") }
     Key { sequence: "6"; run: () => root.chooseWorkspace("pipelines") }
+    Key { sequence: "7"; run: () => root.choosePro("sales") }
+    Key { sequence: "8"; run: () => root.choosePro("business") }
+    Key { sequence: "9"; run: () => root.choosePro("automation") }
 
     component Kicker : Label {
         color: Ink.accent
@@ -345,9 +382,19 @@ ApplicationWindow {
                         required property var modelData
                         objectName: "workspace-" + modelData.key
                         text: modelData.label
-                        current: backend.workspace === modelData.key
+                        current: root.proSpace === "" && backend.workspace === modelData.key
                         enabled: !backend.writing
                         onClicked: root.chooseWorkspace(modelData.key)
+                    }
+                }
+                Repeater {
+                    model: root.hasRail ? [] : root.proWorkspaces
+                    delegate: DeskButton {
+                        required property var modelData
+                        objectName: "pro-" + modelData.key
+                        text: modelData.label
+                        current: root.proSpace === modelData.key
+                        onClicked: root.choosePro(modelData.key)
                     }
                 }
             }
@@ -392,9 +439,21 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             objectName: "workspace-" + modelData.key
                             text: modelData.label
-                            current: backend.workspace === modelData.key
+                            current: root.proSpace === "" && backend.workspace === modelData.key
                             enabled: !backend.writing
                             onClicked: root.chooseWorkspace(modelData.key)
+                        }
+                    }
+                    Kicker { visible: root.proWorkspaces.length > 0; text: qsTr("PROFESSIONAL"); Layout.topMargin: 10 }
+                    Repeater {
+                        model: root.hasRail ? root.proWorkspaces : []
+                        delegate: DeskButton {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            objectName: "pro-" + modelData.key
+                            text: modelData.label
+                            current: root.proSpace === modelData.key
+                            onClicked: root.choosePro(modelData.key)
                         }
                     }
                     Item { Layout.fillHeight: true }
@@ -409,7 +468,7 @@ ApplicationWindow {
 
             Rectangle {
                 id: indexPane
-                visible: !root.compact || !backend.inspecting
+                visible: root.proSpace === "" && (!root.compact || !backend.inspecting)
                 Layout.fillWidth: root.compact
                 Layout.preferredWidth: root.compact ? root.width : Math.min(340, Math.round(root.width * 0.31))
                 Layout.fillHeight: true
@@ -582,7 +641,7 @@ ApplicationWindow {
                 id: recordPane
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                visible: !root.compact || backend.inspecting
+                visible: root.proSpace === "" && (!root.compact || backend.inspecting)
                 compact: root.compact
                 onBackRequested: root.returnToIndex()
                 onEditRequested: root.startEdit(false)
@@ -590,6 +649,14 @@ ApplicationWindow {
                 onCompleteRequested: confirm.begin("complete", {})
                 onReopenRequested: backend.reopenTask()
                 onMoveRequested: item => confirm.begin("move", item)
+            }
+            ProView {
+                id: proView
+                objectName: "proView"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: root.proSpace !== ""
+                space: root.proSpace || "sales"
             }
         }
     }
@@ -679,7 +746,7 @@ ApplicationWindow {
           contentWidth: availableWidth
           Explanation {
             width: parent.width
-            text: qsTr("Ctrl+K   Find a record in this workspace\nAlt+1   Focus workspace navigation\nAlt+2   Focus the record index\nAlt+3   Focus the dossier\n↑ / ↓   Move inside the index\nEnter   Open the focused record\nEsc   Return to the previous record or index\nCtrl+N   Create a record\nF5   Refresh the workspace\nCtrl+Q   Close the window\n\nWhen no text field has focus:\n:   Command palette (every available command, with its key)\nj / k   Move down / up (scrolls the dossier; on a pipeline, moves the item cursor)\ng / G   First / last record; Home, End, PgUp, PgDn also work\nl   Open the record and focus its dossier\nh   Back to the index\n1–6   Switch workspace\n/   Find in this workspace\nn / e   New / edit\nc / R   Complete / reopen a task\n> / <   Move the pipeline item to the next / previous stage\na   Archive or restore a contact\n[ / ]   Previous / next view or sort (s also cycles contact sorts)\nT / A   New task / activity linked to the open person, organization or project\nq   Quit")
+            text: qsTr("Ctrl+K   Find a record in this workspace\nAlt+1   Focus workspace navigation\nAlt+2   Focus the record index\nAlt+3   Focus the dossier\n↑ / ↓   Move inside the index\nEnter   Open the focused record\nEsc   Return to the previous record or index\nCtrl+N   Create a record\nF5   Refresh the workspace\nCtrl+Q   Close the window\n\nWhen no text field has focus:\n:   Command palette (every available command, with its key)\nj / k   Move down / up (scrolls the dossier; on a pipeline, moves the item cursor)\ng / G   First / last record; Home, End, PgUp, PgDn also work\nl   Open the record and focus its dossier\nh   Back to the index\n1–6   Switch workspace\n7 / 8 / 9   Professional Sales / Business / Automation, when your session is authorized (read-only; Esc leaves a record, [ and ] change view)\n/   Find in this workspace\nn / e   New / edit\nc / R   Complete / reopen a task\n> / <   Move the pipeline item to the next / previous stage\na   Archive or restore a contact\n[ / ]   Previous / next view or sort (s also cycles contact sorts)\nT / A   New task / activity linked to the open person, organization or project\nq   Quit")
             lineHeight: 1.6
           }
         }
