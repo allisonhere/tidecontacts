@@ -53,8 +53,9 @@ if [ "$mode" = desktop ]; then
 fi
 
 # The server prints one line, the session URL. Show it and open the browser.
+# --exit-with-parent ends the server even if this script is killed without a chance to clean up.
 log=$(mktemp)
-bin/tidecontacts-web --profile demo >"$log" &
+bin/tidecontacts-web --profile demo --exit-with-parent >"$log" &
 server=$!
 trap 'kill "$server" 2>/dev/null; rm -f "$log"' EXIT INT TERM
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do

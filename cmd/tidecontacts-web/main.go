@@ -40,9 +40,11 @@ func run() error {
 	profile := flag.String("profile", "local", "local or demo (isolated fictional data)")
 	apiOnly := flag.Bool("api-only", false, "serve only the JSON API, for native clients")
 	assetDir := flag.String("assets", "", "serve the browser client from this directory instead of the embedded build")
+	exitWithParent := flag.Bool("exit-with-parent", false, "stop when the launching process exits, even if it was killed")
+	parent := os.Getppid()
 	flag.Parse()
 	if flag.NArg() > 0 || *profile != "local" && *profile != "demo" {
-		return errors.New("usage: tidecontacts-web [--profile local|demo] [--api-only] [--assets DIR]")
+		return errors.New("usage: tidecontacts-web [--profile local|demo] [--api-only] [--assets DIR] [--exit-with-parent]")
 	}
 	var assets fs.FS
 	if !*apiOnly {
@@ -108,8 +110,23 @@ func run() error {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    32 << 10,
 	}
+	parentGone := make(chan struct{})
+	if *exitWithParent {
+		// A launcher that is killed cannot clean up after itself; its child is reparented when it dies.
+		go func() {
+			for range time.Tick(500 * time.Millisecond) {
+				if os.Getppid() != parent {
+					close(parentGone)
+					return
+				}
+			}
+		}()
+	}
 	go func() {
-		<-ctx.Done()
+		select {
+		case <-ctx.Done():
+		case <-parentGone:
+		}
 		shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		_ = server.Shutdown(shutdown)
