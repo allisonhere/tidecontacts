@@ -57,9 +57,11 @@ Try both clients with `scripts/demo.sh tui|web|desktop|all` (fictional data only
   Max+ 392): people page 35 ms, people search 46 ms, person dossier with 10,000
   linked tasks and activities 52 ms, tasks 2-4 ms, activities 1 ms. Browser
   rendering time was not measured.
-- Not done: Professional desktop views, writes to Professional data, Inbox/Radar,
-  transfer and import screens, saved views, onboarding. See FEATURE-PARITY.md.
-  Commercial licensing and distribution are unchanged.
+- Not done: writes to Professional data; curated desktop layouts beyond Pulse and
+  Forecast and links from Professional results into Community records; a relationship
+  map and quick capture on the desktop; browser Inbox/Radar, transfer and import
+  screens, saved views, onboarding; a screen-reader pass on either client. See
+  FEATURE-PARITY.md. Commercial licensing and distribution are unchanged.
 
 ## Phase 3D: Business Automation Studio host
 
