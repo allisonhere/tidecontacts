@@ -263,8 +263,10 @@ FocusScope {
                 height: implicitHeight
                 Loader {
                     id: body
-                    width: parent.width
-                    sourceComponent: entry.modelData.kind === "title" ? titleRow : entry.modelData.kind === "section" ? sectionRow : factRow
+                    x: 10
+                    width: parent.width - 20
+                    sourceComponent: ({ title: titleRow, section: sectionRow, fact: factRow, edition: editionRow, currency: currencyRow,
+                                        metrics: metricsRow, table: tableRow, note: noteRow })[entry.modelData.kind] || factRow
                 }
                 Component {
                     id: titleRow
@@ -329,6 +331,146 @@ FocusScope {
                             wrapMode: Text.Wrap
                             textFormat: Text.PlainText
                         }
+                    }
+                }
+                Component {
+                    id: editionRow
+                    ColumnLayout {
+                        spacing: 2
+                        Label {
+                            visible: entry.modelData.eyebrow !== ""
+                            Layout.topMargin: 10
+                            text: entry.modelData.eyebrow
+                            color: Ink.accent
+                            font.family: Ink.fixed
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.65
+                            textFormat: Text.PlainText
+                        }
+                        Label {
+                            visible: entry.modelData.text !== ""
+                            Layout.fillWidth: true
+                            text: entry.modelData.text
+                            color: Ink.ink
+                            font.family: Ink.serif
+                            font.pixelSize: 26
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                        }
+                        Label { Layout.fillWidth: true; text: entry.modelData.range; color: Ink.ink; font.pixelSize: 13; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+                        Label { visible: entry.modelData.extra !== ""; Layout.fillWidth: true; text: entry.modelData.extra; color: Ink.quiet; font.pixelSize: 12; textFormat: Text.PlainText }
+                    }
+                }
+                Component {
+                    id: currencyRow
+                    ColumnLayout {
+                        spacing: 4
+                        Label {
+                            Layout.topMargin: 22
+                            text: entry.modelData.text
+                            color: Ink.ink
+                            font.family: Ink.fixed
+                            font.pixelSize: 20
+                            font.weight: Font.DemiBold
+                            textFormat: Text.PlainText
+                            Accessible.role: Accessible.Heading
+                        }
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 2; color: Ink.accent }
+                    }
+                }
+                Component {
+                    id: metricsRow
+                    Flow {
+                        id: tiles
+                        readonly property int cols: Math.max(1, Math.floor(width / 230))
+                        readonly property real cell: Math.floor(width / cols)
+                        spacing: 0
+                        Repeater {
+                            model: entry.modelData.items
+                            delegate: Item {
+                                id: tileItem
+                                required property var modelData
+                                width: tiles.cell
+                                implicitHeight: tileColumn.implicitHeight + 14
+                                height: implicitHeight
+                                Rectangle { anchors.top: parent.top; width: parent.width - 14; height: 1; color: Ink.line }
+                                ColumnLayout {
+                                    id: tileColumn
+                                    x: 0
+                                    y: 7
+                                    width: parent.width - 14
+                                    spacing: 1
+                                    Label { Layout.fillWidth: true; text: tileItem.modelData.label; color: Ink.quiet; font.family: Ink.fixed; font.pixelSize: 10; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+                                    Label { Layout.fillWidth: true; text: tileItem.modelData.value; color: Ink.ink; font.pixelSize: 19; font.weight: Font.DemiBold; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+                                    Label { visible: tileItem.modelData.sub !== ""; Layout.fillWidth: true; text: tileItem.modelData.sub; color: Ink.quiet; font.pixelSize: 11; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+                                }
+                            }
+                        }
+                    }
+                }
+                Component {
+                    id: tableRow
+                    GridLayout {
+                        id: grid
+                        columns: entry.modelData.columns.length
+                        columnSpacing: 12
+                        rowSpacing: 4
+                        Repeater {
+                            model: entry.modelData.columns
+                            delegate: Label {
+                                required property int index
+                                required property string modelData
+                                Layout.fillWidth: index === 0
+                                Layout.preferredWidth: index === 0 ? 200 : 110
+                                horizontalAlignment: index === 0 ? Text.AlignLeft : Text.AlignRight
+                                text: modelData
+                                color: Ink.quiet
+                                font.family: Ink.fixed
+                                font.pixelSize: 10
+                                textFormat: Text.PlainText
+                            }
+                        }
+                        Repeater {
+                            model: entry.modelData.rows.length * entry.modelData.columns.length
+                            delegate: ColumnLayout {
+                                id: cell
+                                required property int index
+                                readonly property int row: Math.floor(index / entry.modelData.columns.length)
+                                readonly property int col: index % entry.modelData.columns.length
+                                Layout.fillWidth: col === 0
+                                Layout.alignment: Qt.AlignTop
+                                Layout.preferredWidth: col === 0 ? 200 : 110
+                                spacing: 1
+                                Label {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: cell.col === 0 ? Text.AlignLeft : Text.AlignRight
+                                    text: entry.modelData.rows[cell.row].cells[cell.col]
+                                    color: Ink.ink
+                                    font.pixelSize: 13
+                                    wrapMode: Text.Wrap
+                                    textFormat: Text.PlainText
+                                }
+                                Rectangle {
+                                    visible: cell.col === 2 && entry.modelData.rows[cell.row].bar > 0
+                                    Layout.alignment: Qt.AlignRight
+                                    Layout.preferredWidth: Math.max(2, entry.modelData.rows[cell.row].bar * 100)
+                                    Layout.preferredHeight: 3
+                                    color: Ink.accent
+                                }
+                            }
+                        }
+                    }
+                }
+                Component {
+                    id: noteRow
+                    Label {
+                        width: parent ? parent.width : 0
+                        text: "\u2022 " + entry.modelData.text
+                        color: Ink.quiet
+                        font.pixelSize: 12
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
                     }
                 }
             }

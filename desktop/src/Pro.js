@@ -153,6 +153,126 @@ function opportunityFacts(r, out) {
     if (present(r.next_action)) fact(out, 1, "Next action", (text(r.next_action) + " " + text(r.next_action_due)).trim())
 }
 
+// ---- Curated layouts -------------------------------------------------------
+// Extra row kinds: edition (period header), currency (heading), metrics (tiles), table, note.
+
+function counted(group) {
+    var n = isObject(group) && typeof group.count === "number" ? group.count : 0
+    var unknown = isObject(group) && typeof group.unknown_value_count === "number" ? group.unknown_value_count : 0
+    return n + (n === 1 ? " deal" : " deals") + " \u00b7 " + unknown + " without a known value"
+}
+
+// A comparison is shown only when the service says one exists; otherwise its stated reason is shown.
+function change(d) {
+    if (!isObject(d)) return ""
+    if (!d.available) return text(d.reason) || "Comparison unavailable"
+    var sign = function (n) { return n > 0 ? "+" : "" }
+    if (d.kind === "points" && typeof d.delta === "number") return sign(d.delta) + (d.delta / 100) + " percentage points vs previous period"
+    if (d.kind === "days" && typeof d.delta === "number") return sign(d.delta) + (d.delta / 10) + " days vs previous period"
+    if (typeof d.change_bp === "number") return sign(d.change_bp) + (d.change_bp / 100) + "% vs previous period"
+    return "Comparison unavailable"
+}
+
+function tile(name, value, sub) { return { label: name, value: value, sub: sub || "" } }
+
+function pulseRows(data) {
+    var out = []
+    var period = isObject(data.period) ? data.period : {}
+    var compared = isObject(data.compared_with) ? data.compared_with : {}
+    out.push({ kind: "edition", eyebrow: "PERIOD EDITION", text: text(period.label) || "Performance overview",
+               range: text(period.from) + " to " + text(period.to) + (text(compared.from) ? " \u00b7 Previous: " + text(compared.from) + " to " + text(compared.to) : ""),
+               extra: present(data.earliest_record) ? "Earliest record " + text(data.earliest_record) : "" })
+    data.currencies.forEach(function (g) {
+        if (!isObject(g)) return
+        var c = text(g.currency)
+        var ch = isObject(g.changes) ? g.changes : {}
+        out.push({ kind: "currency", text: c || "Currency unavailable" })
+        var cycle = g.average_cycle_days_tenths
+        out.push({ kind: "metrics", items: [
+            tile("Active pipeline", money(isObject(g.active) ? g.active.total_minor : null, c), counted(g.active) + (ch.active ? "\n" + change(ch.active) : "")),
+            tile("Weighted open pipeline", scalar(g.weighted_minor, "weighted_minor", c), ch.weighted ? change(ch.weighted) : ""),
+            tile("Booked sales in period", money(isObject(g.booked) ? g.booked.total_minor : null, c), counted(g.booked) + (ch.booked ? "\n" + change(ch.booked) : "")),
+            tile("Lost deal value in period", money(isObject(g.lost) ? g.lost.total_minor : null, c), counted(g.lost) + (ch.lost ? "\n" + change(ch.lost) : "")),
+            tile("Win rate", scalar(g.win_rate_bp, "win_rate_bp", c), ch.win_rate ? change(ch.win_rate) : ""),
+            tile("Average booked deal", scalar(g.average_deal_minor, "average_deal_minor", c), ch.average_deal ? change(ch.average_deal) : ""),
+            tile("Average sales cycle", typeof cycle === "number" ? (cycle / 10) + " days" : "Not available", ch.cycle ? change(ch.cycle) : ""),
+            tile("Next 30 days (expected)", money(isObject(g.expected_next_30_days) ? g.expected_next_30_days.total_minor : null, c), counted(g.expected_next_30_days)),
+            tile("Overdue close (expected)", money(isObject(g.expected_overdue) ? g.expected_overdue.total_minor : null, c), counted(g.expected_overdue)),
+            tile("Booked monthly recurring rate", scalar(g.booked_mrr_minor, "booked_mrr_minor", c), ""),
+            tile("Booked annual recurring rate", scalar(g.booked_arr_minor, "booked_arr_minor", c), ""),
+            tile("Recurring contracts", present(g.recurring_contracts) ? String(g.recurring_contracts) : "0", "Unknown probability: " + (typeof g.unknown_probability_count === "number" ? g.unknown_probability_count : 0))
+        ] })
+    })
+    return out
+}
+
+function bucketTable(buckets, c, firstColumn, byStage) {
+    var max = 0
+    buckets.forEach(function (b) { if (typeof b.total_minor === "number" && b.total_minor > max) max = b.total_minor })
+    return {
+        kind: "table", columns: [firstColumn, "Deals", "Open value", "Weighted", "Unknown value"],
+        rows: buckets.map(function (b) {
+            return { cells: [byStage ? (text(b.pipeline) + " / " + text(b.stage)) : (text(b.period) || "Undated"), scalar(b.count, "", ""), money(b.total_minor, c), money(b.weighted_minor, c), scalar(b.unknown_value, "", "")],
+                     bar: max > 0 && typeof b.total_minor === "number" ? Math.max(0, b.total_minor) / max : 0 }
+        })
+    }
+}
+
+function forecastRows(data) {
+    var out = []
+    var head = [["As of", data.as_of], ["Closed from", data.closed_from], ["Closed to", data.closed_to]].filter(function (p) { return present(p[1]) })
+    out.push({ kind: "edition", eyebrow: "OPEN PIPELINE NOW, CLOSED DEALS BY PERIOD", text: "", range: head.map(function (p) { return p[0] + " " + text(p[1]) }).join(" \u00b7 "), extra: "" })
+    data.currencies.forEach(function (g) {
+        if (!isObject(g)) return
+        var c = text(g.currency)
+        out.push({ kind: "currency", text: c || "Currency unavailable" })
+        var pipeline = function (name, grp) {
+            if (!isObject(grp)) return
+            out.push({ kind: "section", depth: 0, text: name })
+            out.push({ kind: "metrics", items: [
+                tile("Open value", money(grp.total_minor, c), ""),
+                tile("Probability-weighted", money(grp.weighted_minor, c), ""),
+                tile("Deals", scalar(grp.count, "", ""), "Unknown value: " + scalar(grp.unknown_value_count, "", "") + " \u00b7 unknown probability: " + scalar(grp.unknown_probability_count, "", ""))
+            ] })
+        }
+        pipeline("Active pipeline", g.active)
+        pipeline("On-hold pipeline", g.on_hold)
+        if (isObject(g.closed_won)) {
+            out.push({ kind: "section", depth: 0, text: "Closed won in period" })
+            out.push({ kind: "metrics", items: [
+                tile("Value at closing", money(g.closed_won.value_minor, c), ""), tile("Deals", scalar(g.closed_won.count, "", ""), "Unknown value: " + scalar(g.closed_won.unknown_value_count, "", "")),
+                tile("Average deal", money(g.closed_won.average_value_minor, c), ""),
+                tile("Average days to close", typeof g.closed_won.average_days_to_close_tenths === "number" ? String(g.closed_won.average_days_to_close_tenths / 10) : "Not available", "")] })
+        }
+        if (isObject(g.closed_lost)) {
+            out.push({ kind: "section", depth: 0, text: "Closed lost in period" })
+            out.push({ kind: "metrics", items: [tile("Value at closing", money(g.closed_lost.value_minor, c), ""), tile("Deals", scalar(g.closed_lost.count, "", ""), "Unknown value: " + scalar(g.closed_lost.unknown_value_count, "", ""))] })
+        }
+        ;[["Pipeline recurring rates", g.pipeline_recurring], ["Booked recurring rates (won)", g.booked_recurring_won]].forEach(function (p) {
+            if (!isObject(p[1])) return
+            out.push({ kind: "section", depth: 0, text: p[0] })
+            out.push({ kind: "metrics", items: [tile("Monthly recurring", money(p[1].mrr_minor, c), ""), tile("Annual recurring", money(p[1].arr_minor, c), ""),
+                                                 tile("One-time", money(p[1].one_time_minor, c), ""), tile("Deals", scalar(p[1].count, "", ""), "")] })
+        })
+        ;[["Expected close by month", g.expected_by_month, "Month", false], ["Expected close by quarter", g.expected_by_quarter, "Quarter", false], ["Active pipeline by stage", g.by_stage, "Pipeline / stage", true]].forEach(function (p) {
+            if (!Array.isArray(p[1]) || p[1].length === 0) return
+            out.push({ kind: "section", depth: 0, text: p[0] })
+            out.push(bucketTable(p[1], c, p[2], p[3]))
+        })
+        ;[["Expected close overdue", g.expected_overdue], ["Expected close undated", g.expected_undated]].forEach(function (p) {
+            if (!isObject(p[1])) return
+            out.push({ kind: "section", depth: 0, text: p[0] })
+            out.push({ kind: "metrics", items: [tile("Open value", money(p[1].total_minor, c), ""), tile("Probability-weighted", money(p[1].weighted_minor, c), ""),
+                                                 tile("Deals", scalar(p[1].count, "", ""), "Unknown value: " + scalar(p[1].unknown_value, "", ""))] })
+        })
+    })
+    if (Array.isArray(data.notes) && data.notes.length > 0) {
+        out.push({ kind: "section", depth: 0, text: "How these figures are calculated" })
+        data.notes.forEach(function (n) { out.push({ kind: "note", text: text(n) }) })
+    }
+    return out
+}
+
 // rows(operation, data, canOpen) -> [{kind: title|section|fact, ...}]
 function rows(operation, data, canOpen, detail) {
     var out = []
@@ -183,6 +303,10 @@ function rows(operation, data, canOpen, detail) {
             }
         })
         return out
+    }
+    if (!detail && isObject(data) && Array.isArray(data.currencies) && data.currencies.length > 0) {
+        if (operation === "pulse") return pulseRows(data)
+        if (operation === "forecast") return forecastRows(data)
     }
     flatten(data, operation, "", 0, out)
     return out
