@@ -249,13 +249,13 @@
               onchange={() => { density = option as Density; remember('tidecontacts-density', density); }} /> {humanize(option)}</label>
           {/each}
         </fieldset>
-        <section class="detail-section"><h3>Session</h3>
+        <section class="detail-section"><h2>Session</h2>
           <dl class="record-facts">
             <div><dt>Profile</dt><dd>{me ? (me.demo ? 'Fictional demo' : 'Local profile') : 'Checking…'}</dd></div>
             <div><dt>Professional</dt><dd>{professional.length ? `${professional.length} read operations authorized` : 'Not installed or not entitled'}</dd></div>
           </dl>
         </section>
-        <section class="detail-section"><h3>Keyboard</h3>
+        <section class="detail-section"><h2>Keyboard</h2>
           <dl class="record-facts">
             <div><dt>Search and commands</dt><dd><kbd>Ctrl</kbd> <kbd>K</kbd></dd></div>
             <div><dt>Quick capture</dt><dd><kbd>C</kbd></dd></div>
@@ -266,6 +266,7 @@
       </section>
     {:else if !core}
       <div class="scroll-pane">
+        <h1 class="sr-only">{proWorkspaces.find((entry) => entry.space === route.space)?.label ?? 'Professional'}</h1>
         <Professional workspace={route.space as 'sales' | 'business' | 'automation'} capabilities={professional} token={sessionToken()} />
       </div>
     {:else if coreRoute}

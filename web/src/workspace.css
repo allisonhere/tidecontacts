@@ -159,10 +159,10 @@ input[aria-invalid='true'] { border-color: var(--danger); }
 .facts span { color: var(--muted); font: 600 10px/1.6 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .facts strong { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 .detail-section { margin-top: 26px; }
-.detail-section h3, .section-heading h3 { font-size: 15px; font-weight: 650; }
+.detail-section h2, .detail-section h3, .section-heading h3 { font-size: 15px; font-weight: 650; }
 .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .section-heading a { font-size: 13px; color: var(--accent); }
-.detail-section > h3 { padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.detail-section > h2, .detail-section > h3 { padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .evidence-list { list-style: none; padding: 0; }
 .evidence-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--line); }
 .evidence-list a { font-weight: 560; }

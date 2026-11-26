@@ -46,5 +46,5 @@ Recorded at the end of Phase 4C; none of these is implemented.
 1. Browser: saved views and in-app navigation history, onboarding, integration settings, Inbox/Radar and transfer screens.
 2. Desktop: Professional read views, a relationship map, dark theme, and a palette with quick capture.
 3. Professional writes through the approval ledger: automation decisions, playbook starts, scenario edits and report saving. Each needs its own authorized operation and tests.
-4. A screen-reader, keyboard-only and contrast audit of both clients, and a performance measurement against the 10,000-record fixtures.
+4. A screen-reader and keyboard-only audit of the desktop client, a screen-reader pass of the browser client, and browser-side timing (API timing is in HANDOFF.md).
 5. Update the reusable modern-gui skill with the pane, settings and capture patterns used here.

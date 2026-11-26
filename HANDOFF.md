@@ -24,6 +24,16 @@ Local, uncommitted until verified. Build with `make web`, `make build-web` and
   Professional enabled, real browser runs at 1440x900 and 390x844 (light and dark),
   and offscreen desktop capture. The desktop record editor and the web write
   forms were exercised by unit or API tests, not by a human or a screen reader.
+- Audit: axe-core (WCAG 2.0-2.2 A/AA and best-practice rules) reported no
+  violations on People, Organizations, Activities, Tasks, Projects, pipelines,
+  Settings and the three Professional workspaces, in light and dark, and with the
+  command palette and an edit form open. Tab order, visible focus and focus return
+  after a dialog were checked by script. No screen reader was used.
+- Measured (`go test ./internal/webapp -bench WebLargeProfile`, 10,000 contacts,
+  10,000 tasks, 10,000 activities, one request each through the handler, Ryzen AI
+  Max+ 392): people page 35 ms, people search 46 ms, person dossier with 10,000
+  linked tasks and activities 52 ms, tasks 2-4 ms, activities 1 ms. Browser
+  rendering time was not measured.
 - Not done: Professional desktop views, writes to Professional data, Inbox/Radar,
   transfer and import screens, saved views, onboarding. See FEATURE-PARITY.md.
   Commercial licensing and distribution are unchanged.
