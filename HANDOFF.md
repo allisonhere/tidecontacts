@@ -4,8 +4,13 @@ Use [STATUS.md](STATUS.md) for the current feature inventory and [README.md](REA
 
 ## Phase 4C: graphical clients
 
-Local, uncommitted until verified. Build with `make web`, `make build-web` and
-`make desktop` (Node and Qt 6 Quick required; `bin/` is ignored).
+Committed on `feat/phase3d-automation-host`. Community `main` was last pushed at
+`e279df6`; the commits after it (desktop reopen, pipeline moves, palette, dark
+theme, Professional views, accessibility fixes, curated Pulse and Forecast, the
+launcher fix) are local only. Build with `make web`, `make build-web` and
+`make desktop` (Node and Qt 6 Quick required; `bin/` is ignored). `make desktop-test`
+runs the Node tests for the desktop's Professional layouts and colour contrast.
+Try both clients with `scripts/demo.sh tui|web|desktop|all` (fictional data only).
 
 - `internal/webapp`: loopback API. Token, Host and Origin checks, 64 KiB bodies,
   revision-bound writes (`MoveItemRevision`, `CompleteTaskRevision`), and
@@ -17,9 +22,14 @@ Local, uncommitted until verified. Build with `make web`, `make build-web` and
   and the operation's capability, and be entitled on every call. The session may
   call only record reads. Private `graphicalRead` re-checks the same allow-list.
 - `web/`: Svelte 5 client (`App.svelte` shell, `Professional.svelte`, shared
-  record components). `desktop/`: Qt Quick client for Community records.
-- Launch: `tidecontacts-web --profile demo|local [--api-only] [--assets DIR]`
-  prints exactly one line, `http://127.0.0.1:PORT/#session=TOKEN`.
+  record components). `desktop/`: Qt Quick client with Community records, a `:`
+  command palette, light and dark themes, and read-only Professional views (keys
+  7, 8, 9). Pulse and Forecast have curated layouts in `desktop/src/Pro.js` and
+  `ProView.qml`; every other Professional operation uses the generic renderer.
+- Launch: `tidecontacts-web --profile demo|local [--api-only] [--assets DIR]
+  [--exit-with-parent]` prints exactly one line, `http://127.0.0.1:PORT/#session=TOKEN`.
+  `--exit-with-parent` ends the server when its launcher dies, even on SIGKILL;
+  `scripts/demo.sh` uses it.
 - Verified: race tests for `webapp` and `ext`, the paired real-binary API with
   Professional enabled, real browser runs at 1440x900 and 390x844 (light and dark),
   and offscreen desktop capture. The desktop record editor and the web write
