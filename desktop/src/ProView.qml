@@ -252,7 +252,7 @@ FocusScope {
             keyNavigationEnabled: false
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Professional results")
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; Accessible.name: qsTr("Professional results scroll bar") }
             Keys.onDownPressed: view.scrollBy(56)
             Keys.onUpPressed: view.scrollBy(-56)
             delegate: Item {
@@ -286,6 +286,7 @@ FocusScope {
                             visible: entry.modelData.openId !== ""
                             text: view.tab && view.tab.detail ? view.tab.detail : qsTr("Open")
                             bordered: true
+                            Accessible.name: view.tab && view.tab.detail ? qsTr("%1: %2").arg(view.tab.detail).arg(entry.modelData.text) : qsTr("Open %1").arg(entry.modelData.text)
                             onClicked: view.open(entry.modelData.openId, entry.modelData.text)
                         }
                     }
@@ -340,6 +341,15 @@ FocusScope {
                 Item { Layout.fillWidth: true }
                 DeskButton { text: qsTr("Next page"); enabled: backend.proMore && !backend.proLoading; onClicked: { view.offset += 50; view.reload() } }
             }
+        }
+        Rectangle {
+            parent: list
+            anchors.fill: parent
+            visible: list.activeFocus
+            color: "transparent"
+            border.width: 2
+            border.color: Ink.accent
+            z: 5
         }
     }
 }

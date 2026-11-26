@@ -135,6 +135,8 @@ Dialog {
         clip: true
         contentWidth: availableWidth
         Keys.onEscapePressed: editor.requestClose()
+        ScrollBar.vertical: ScrollBar { Accessible.name: qsTr("Editor vertical scroll bar") }
+        ScrollBar.horizontal: ScrollBar { Accessible.name: qsTr("Editor horizontal scroll bar") }
         ColumnLayout {
             width: scroll.availableWidth
             spacing: 8

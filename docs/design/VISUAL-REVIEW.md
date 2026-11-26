@@ -67,4 +67,4 @@ These show the implemented clients on the fictional demo profile, not the explor
 | Browser, Tasks list and a task, dark, 390 × 844 | [list](screenshots/web/app-tasks-dark-390x844.png), [detail](screenshots/web/app-task-detail-dark-390x844.png) |
 | Qt Quick desktop, People with an open dossier, 1180 × 800 | [light](screenshots/desktop/app-desktop-people-light-1180x800.png), [dark](screenshots/desktop/app-desktop-people-dark-1180x800.png) |
 
-Limits: the browser was scanned with axe-core (see HANDOFF.md); the desktop client has had no contrast or screen-reader audit. The desktop dark capture uses the accent from the current Omarchy theme.
+Limits: the browser was scanned with axe-core and the desktop client was checked through Qt's accessibility tree and by contrast calculation (see HANDOFF.md); no screen reader was used on either. The desktop dark capture uses the accent from the current Omarchy theme.

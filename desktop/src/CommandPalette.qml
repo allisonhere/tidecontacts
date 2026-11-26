@@ -77,7 +77,7 @@ Dialog {
             keyNavigationEnabled: false
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Commands")
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; Accessible.name: qsTr("Commands scroll bar") }
             delegate: DeskButton {
                 id: row
                 required property int index

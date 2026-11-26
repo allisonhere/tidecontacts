@@ -181,6 +181,8 @@ FocusScope {
             contentWidth: availableWidth
             focus: true
             Accessible.name: qsTr("Record detail")
+            ScrollBar.vertical: ScrollBar { Accessible.name: qsTr("Record detail vertical scroll bar") }
+            ScrollBar.horizontal: ScrollBar { Accessible.name: qsTr("Record detail horizontal scroll bar") }
 
             ColumnLayout {
                 width: scroller.availableWidth
@@ -351,6 +353,15 @@ FocusScope {
                 }
                 Item { Layout.preferredHeight: 24 }
             }
+        }
+        Rectangle {
+            parent: scroller
+            anchors.fill: parent
+            visible: scroller.activeFocus
+            color: "transparent"
+            border.width: 2
+            border.color: Ink.accent
+            z: 5
         }
     }
 }

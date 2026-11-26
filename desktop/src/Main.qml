@@ -574,7 +574,7 @@ ApplicationWindow {
                         keyNavigationEnabled: false
                         boundsBehavior: Flickable.StopAtBounds
                         model: backend.rows
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; Accessible.name: qsTr("Record list scroll bar") }
                         Keys.onDownPressed: { incrementCurrentIndex(); positionViewAtIndex(currentIndex, ListView.Contain) }
                         Keys.onUpPressed: { decrementCurrentIndex(); positionViewAtIndex(currentIndex, ListView.Contain) }
                         Keys.onReturnPressed: root.chooseRecord(currentIndex)
@@ -744,6 +744,8 @@ ApplicationWindow {
         contentItem: ScrollView {
           clip: true
           contentWidth: availableWidth
+          ScrollBar.vertical: ScrollBar { Accessible.name: qsTr("Shortcuts vertical scroll bar") }
+          ScrollBar.horizontal: ScrollBar { Accessible.name: qsTr("Shortcuts horizontal scroll bar") }
           Explanation {
             width: parent.width
             text: qsTr("Ctrl+K   Find a record in this workspace\nAlt+1   Focus workspace navigation\nAlt+2   Focus the record index\nAlt+3   Focus the dossier\n↑ / ↓   Move inside the index\nEnter   Open the focused record\nEsc   Return to the previous record or index\nCtrl+N   Create a record\nF5   Refresh the workspace\nCtrl+Q   Close the window\n\nWhen no text field has focus:\n:   Command palette (every available command, with its key)\nj / k   Move down / up (scrolls the dossier; on a pipeline, moves the item cursor)\ng / G   First / last record; Home, End, PgUp, PgDn also work\nl   Open the record and focus its dossier\nh   Back to the index\n1–6   Switch workspace\n7 / 8 / 9   Professional Sales / Business / Automation, when your session is authorized (read-only; Esc leaves a record, [ and ] change view)\n/   Find in this workspace\nn / e   New / edit\nc / R   Complete / reopen a task\n> / <   Move the pipeline item to the next / previous stage\na   Archive or restore a contact\n[ / ]   Previous / next view or sort (s also cycles contact sorts)\nT / A   New task / activity linked to the open person, organization or project\nq   Quit")

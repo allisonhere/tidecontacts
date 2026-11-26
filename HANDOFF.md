@@ -29,6 +29,19 @@ Local, uncommitted until verified. Build with `make web`, `make build-web` and
   Settings and the three Professional workspaces, in light and dark, and with the
   command palette and an edit form open. Tab order, visible focus and focus return
   after a dialog were checked by script. No screen reader was used.
+- Desktop audit (offscreen Qt, in-process accessibility tree and real key events,
+  light theme): every button, field, list and dialog has an accessible name; the
+  tab order reaches every control in People, Tasks, pipelines, the Professional
+  views, the palette, the editor and the shortcuts dialog; modal dialogs keep focus
+  inside and return it to the control that opened them. Fixes: named the scroll
+  bars, gave the record pane and Professional list a visible focus outline, made
+  each "View deal" button name its deal, and raised control-border contrast above
+  3:1 (`make desktop-test` checks text at 4.5:1 and borders and focus at 3:1 in both
+  schemes). Open: Qt's own combo box exposes one disabled unnamed text item; a
+  50-deal list is 50 tab stops; the command list in the palette is reached with
+  arrow keys, not Tab; no screen reader (Orca) was run, so announcements and the
+  AT-SPI bridge are unverified; the dark scheme was contrast-checked by calculation
+  for its default accent, and other Omarchy accents are adjusted to 4.5:1 in code.
 - Measured (`go test ./internal/webapp -bench WebLargeProfile`, 10,000 contacts,
   10,000 tasks, 10,000 activities, one request each through the handler, Ryzen AI
   Max+ 392): people page 35 ms, people search 46 ms, person dossier with 10,000
