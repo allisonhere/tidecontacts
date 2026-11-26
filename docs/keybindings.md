@@ -155,10 +155,14 @@ The Qt desktop client uses the terminal's movement and record keys. They apply o
 | 1–6 | People, Organizations, Tasks, Activities, Projects, Pipelines |
 | / , Ctrl+K | Find in the workspace |
 | n / e | New / edit |
-| c | Complete the open task |
+| c / R | Complete / reopen the open task (revision-checked) |
+| > / < | Move the pipeline item at the cursor to the next / previous stage; `j`/`k` move the cursor when the dossier has focus |
+| : | Command palette: every command that is available now, with its key; type to filter, Enter runs |
 | a | Archive or restore the open contact |
 | [ / ] , s | Previous/next task view or contact sort |
 | T / A | New task / activity linked to the open person, organization or project |
 | q | Quit |
 
-Not in the desktop app: the command palette (`:`), undo, delete, reopen, snooze, pipeline `>`/`<` moves, Relationships and Insights, and smart collections.
+The window follows the desktop theme: dark or light from the Omarchy theme background (then the toolkit colour scheme), with the accent adjusted to keep 4.5:1 contrast. Set `TIDECONTACTS_THEME=light` or `dark` to override it.
+
+Not in the desktop app: undo, delete, snooze, Relationships and Insights, and smart collections. Snooze applies to reminders and Inbox entries, which the desktop client does not show; a task's date changes through Edit.

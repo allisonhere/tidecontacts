@@ -27,6 +27,7 @@ import (
 type Store interface {
 	app.CRM
 	CompleteTaskRevision(context.Context, string, int) (domain.Task, error)
+	ReopenTaskRevision(context.Context, string, int) (domain.Task, error)
 	MoveItemRevision(context.Context, string, string, int) error
 }
 
@@ -220,8 +221,8 @@ func (s Server) route(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusCreated
 		}
 		data, err = s.save(w, r, kind, id)
-	case r.Method == http.MethodPost && len(parts) == 3 && validID(parts[1]) && (kind == "tasks" && parts[2] == "complete" || kind == "items" && parts[2] == "move"):
-		data, err = s.action(w, r, kind, parts[1])
+	case r.Method == http.MethodPost && len(parts) == 3 && validID(parts[1]) && (kind == "tasks" && (parts[2] == "complete" || parts[2] == "reopen") || kind == "items" && parts[2] == "move"):
+		data, err = s.action(w, r, kind, parts[1], parts[2])
 	default:
 		err = notFound()
 	}

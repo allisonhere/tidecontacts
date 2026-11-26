@@ -448,6 +448,16 @@ void Backend::completeTask()
                {{"revision", m_record.value(QStringLiteral("Revision")).toInt()}});
 }
 
+void Backend::reopenTask()
+{
+    if (m_address.kind != "tasks" || m_record.isEmpty())
+        return;
+    const auto status = m_record.value(QStringLiteral("Status")).toString();
+    if (status == "completed" || status == "canceled")
+        mutate("POST", endpoint(m_address.kind, m_address.id, QStringLiteral("reopen")),
+               {{"revision", m_record.value(QStringLiteral("Revision")).toInt()}});
+}
+
 void Backend::moveItem(const QString &id, const QString &stage)
 {
     if (m_address.kind != "pipelines" || !usableId(id) || stage.isEmpty())

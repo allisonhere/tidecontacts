@@ -415,8 +415,28 @@ func (s *Store) completeTask(ctx context.Context, id string, revision int) (doma
 // ReopenTask returns a completed or canceled task to active work and withdraws its
 // completion entry from the timeline. An already-created recurring successor is kept.
 func (s *Store) ReopenTask(ctx context.Context, id string) (domain.Task, error) {
+	return s.reopenTask(ctx, id, 0)
+}
+
+// ReopenTaskRevision reopens only at the caller's observed revision.
+func (s *Store) ReopenTaskRevision(ctx context.Context, id string, revision int) (domain.Task, error) {
+	if revision <= 0 {
+		return domain.Task{}, ErrConflict
+	}
+	return s.reopenTask(ctx, id, revision)
+}
+
+func (s *Store) reopenTask(ctx context.Context, id string, revision int) (domain.Task, error) {
 	e := s.write(ctx, func(tx *sql.Tx) error {
 		t, e := readTask(ctx, tx, id)
+		if e == nil && revision != 0 {
+			if t.Archived || t.Deleted {
+				return sql.ErrNoRows
+			}
+			if t.Revision != revision {
+				return ErrConflict
+			}
+		}
 		if e != nil || t.Open() {
 			return e
 		}

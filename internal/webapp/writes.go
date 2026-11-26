@@ -349,7 +349,7 @@ func include(records []domain.Ref, r domain.Ref) []domain.Ref {
 	return append(records, r)
 }
 
-func (s Server) action(w http.ResponseWriter, r *http.Request, kind, id string) (any, error) {
+func (s Server) action(w http.ResponseWriter, r *http.Request, kind, id, verb string) (any, error) {
 	ctx := r.Context()
 	if kind == "tasks" {
 		v, err := input[struct {
@@ -360,6 +360,9 @@ func (s Server) action(w http.ResponseWriter, r *http.Request, kind, id string) 
 		}
 		if v.Revision < 1 {
 			return nil, invalid("The current task revision is required.")
+		}
+		if verb == "reopen" {
+			return s.store.ReopenTaskRevision(ctx, id, v.Revision)
 		}
 		return s.store.CompleteTaskRevision(ctx, id, v.Revision)
 	}

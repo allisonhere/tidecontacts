@@ -79,6 +79,7 @@ public:
     Q_INVOKABLE void createLinked(const QString &kind, const QVariantMap &fields);
     Q_INVOKABLE void archiveContact(bool archived);
     Q_INVOKABLE void completeTask();
+    Q_INVOKABLE void reopenTask();
     Q_INVOKABLE void moveItem(const QString &id, const QString &stage);
     Q_INVOKABLE void clearWriteError();
     Q_INVOKABLE void copyId();

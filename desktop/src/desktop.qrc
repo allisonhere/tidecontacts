@@ -4,6 +4,7 @@
         <file>Ink.qml</file>
         <file>DeskButton.qml</file>
         <file>RecordPane.qml</file>
+        <file>CommandPalette.qml</file>
         <file>RecordEditor.qml</file>
     </qresource>
 </RCC>

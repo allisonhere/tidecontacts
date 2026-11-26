@@ -18,6 +18,18 @@ FocusScope {
     readonly property string heading: kind === "people" || kind === "organizations" ? (record.DisplayName || qsTr("Unnamed contact"))
         : kind === "tasks" || kind === "activities" ? (record.Title || qsTr("Untitled record")) : (record.Name || qsTr("Unnamed record"))
     readonly property bool completable: kind === "tasks" && record.Status !== "completed" && record.Status !== "canceled"
+    readonly property bool reopenable: kind === "tasks" && (record.Status === "completed" || record.Status === "canceled")
+    readonly property bool isBoard: kind === "pipelines"
+    readonly property var stageList: list(record.Stages)
+    readonly property var boardItems: {
+        const out = []
+        stageList.forEach(stage => list(backend.items).filter(entry => entry.StageID === stage.ID).forEach(entry => out.push(entry)))
+        return out
+    }
+    property string cursorId: ""
+    readonly property string openedId: backend.recordId
+    onOpenedIdChanged: cursorId = ""
+    readonly property var cursorItem: boardItems.length > 0 ? (boardItems.find(entry => entry.ID === cursorId) || boardItems[0]) : null
     readonly property bool editable: kind !== "pipelines"
 
     signal backRequested()
@@ -25,6 +37,23 @@ FocusScope {
     signal archiveRequested(bool archived)
     signal completeRequested()
     signal moveRequested(var item)
+    signal reopenRequested()
+
+    // Board keys: step the item cursor, or move the cursor item one stage left (-1) or right (1).
+    function boardStep(delta) {
+        if (boardItems.length === 0)
+            return
+        const at = Math.max(0, boardItems.findIndex(entry => entry.ID === (cursorItem ? cursorItem.ID : "")))
+        cursorId = boardItems[Math.max(0, Math.min(boardItems.length - 1, at + delta))].ID
+    }
+    function boardMove(delta) {
+        const item = cursorItem
+        if (!item || record.Archived)
+            return
+        const to = stageList[stageList.findIndex(stage => stage.ID === item.StageID) + delta]
+        if (to)
+            backend.moveItem(item.ID, to.ID)
+    }
 
     function focusStart() {
         if (backButton.visible)
@@ -120,6 +149,7 @@ FocusScope {
                 Accessible.name: text
             }
             DeskButton { visible: pane.hasRecord && pane.completable; text: qsTr("Complete"); bordered: true; enabled: !backend.writing; onClicked: pane.completeRequested() }
+            DeskButton { visible: pane.hasRecord && pane.reopenable; text: qsTr("Reopen"); bordered: true; enabled: !backend.writing; onClicked: pane.reopenRequested() }
             DeskButton {
                 visible: pane.hasRecord && pane.isContact
                 text: pane.record.Archived ? qsTr("Restore") : qsTr("Archive")
@@ -276,7 +306,12 @@ FocusScope {
                                 id: itemRow
                                 required property var modelData
                                 Layout.fillWidth: true
-                                Label2 { text: itemRow.modelData.Title + (itemRow.modelData.NextAction ? " — " + itemRow.modelData.NextAction : "") }
+                                Label2 {
+                                    readonly property bool cursor: pane.cursorItem !== null && pane.cursorItem.ID === itemRow.modelData.ID
+                                    text: (cursor ? "▸ " : "   ") + itemRow.modelData.Title + (itemRow.modelData.NextAction ? " — " + itemRow.modelData.NextAction : "")
+                                    color: cursor ? Ink.accent : Ink.ink
+                                    font.weight: cursor ? Font.DemiBold : Font.Normal
+                                }
                                 DeskButton {
                                     text: qsTr("Move")
                                     bordered: true

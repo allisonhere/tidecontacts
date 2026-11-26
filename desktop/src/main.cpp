@@ -8,6 +8,7 @@
 #include <QFileSystemWatcher>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QStyleHints>
 #include <QImage>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -21,15 +22,18 @@ namespace {
 class DeskTheme final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QColor accent READ accent NOTIFY changed)
+    Q_PROPERTY(bool dark READ dark NOTIFY changed)
 
 public:
     DeskTheme()
     {
         connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, &DeskTheme::reload);
         connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &DeskTheme::reload);
+        connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &DeskTheme::reload);
         reload();
     }
     QColor accent() const { return m_accent; }
+    bool dark() const { return m_dark; }
 
 signals:
     void changed();
@@ -39,6 +43,13 @@ private:
     {
         const auto linear = [](double c) { return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4); };
         return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) + 0.0722 * linear(color.blueF());
+    }
+    static QColor captured(const QString &text, const char *key)
+    {
+        const QRegularExpression line(QStringLiteral("^\\s*%1\\s*=\\s*[\"'](#[0-9a-fA-F]{6})[\"']").arg(QLatin1String(key)),
+                                      QRegularExpression::MultilineOption);
+        const auto match = line.match(text);
+        return match.hasMatch() ? QColor(match.captured(1)) : QColor();
     }
 
     void reload()
@@ -54,27 +65,41 @@ private:
                 m_watcher.addPath(path);
         }
 
-        QColor next("#31624e");
+        // TIDECONTACTS_THEME=light|dark wins; then the Omarchy theme background; then the toolkit scheme.
+        QColor accent, background;
         QFile config(file);
         if (config.open(QIODevice::ReadOnly)) {
-            static const QRegularExpression accentLine("^\\s*accent\\s*=\\s*[\"'](#[0-9a-fA-F]{6})[\"']",
-                                                       QRegularExpression::MultilineOption);
-            const auto match = accentLine.match(QString::fromUtf8(config.read(65536)));
-            if (match.hasMatch()) {
-                next = QColor(match.captured(1));
-                // Text and focus remain legible on even the darkest paper surface.
-                const double target = (lightness(QColor("#e8ede1")) + 0.05) / 4.5 - 0.05;
-                while (lightness(next) > target)
-                    next = QColor::fromRgbF(next.redF() * 0.85, next.greenF() * 0.85, next.blueF() * 0.85);
-            }
+            const auto text = QString::fromUtf8(config.read(65536));
+            accent = captured(text, "accent");
+            background = captured(text, "background");
         }
-        if (next != m_accent) {
+        const auto forced = qEnvironmentVariable("TIDECONTACTS_THEME");
+        bool dark = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+        if (background.isValid())
+            dark = lightness(background) < 0.18;
+        if (forced == QLatin1String("light") || forced == QLatin1String("dark"))
+            dark = forced == QLatin1String("dark");
+
+        QColor next = accent.isValid() ? accent : QColor(dark ? "#6fbf9f" : "#31624e");
+        // Text and focus must stay legible (4.5:1) on the lightest or darkest surface of the chosen scheme.
+        if (dark) {
+            const double target = (lightness(QColor("#22302a")) + 0.05) * 4.5 - 0.05;
+            for (int i = 0; i < 40 && lightness(next) < target; ++i)
+                next = QColor::fromRgbF(std::min(1.0, next.redF() * 1.1 + 0.02), std::min(1.0, next.greenF() * 1.1 + 0.02), std::min(1.0, next.blueF() * 1.1 + 0.02));
+        } else {
+            const double target = (lightness(QColor("#e8ede1")) + 0.05) / 4.5 - 0.05;
+            while (lightness(next) > target)
+                next = QColor::fromRgbF(next.redF() * 0.85, next.greenF() * 0.85, next.blueF() * 0.85);
+        }
+        if (next != m_accent || dark != m_dark) {
             m_accent = next;
+            m_dark = dark;
             emit changed();
         }
     }
 
     QColor m_accent;
+    bool m_dark = false;
     QFileSystemWatcher m_watcher;
 };
 }

@@ -167,6 +167,15 @@ func (s *Store) ReopenTask(ctx context.Context, id string) (domain.Task, error) 
 	return out, err
 }
 
+// ReopenTaskRevision announces a revision-bound reopen after it commits.
+func (s *Store) ReopenTaskRevision(ctx context.Context, id string, revision int) (domain.Task, error) {
+	out, err := s.Store.ReopenTaskRevision(ctx, id, revision)
+	if err == nil {
+		s.emit("task.reopened", out.ID, out.Revision, s.src, "")
+	}
+	return out, err
+}
+
 func (s *Store) SaveProject(ctx context.Context, p domain.Project) (domain.Project, error) {
 	origin := app.EventOriginFromContext(ctx)
 	if origin.Source == "" {

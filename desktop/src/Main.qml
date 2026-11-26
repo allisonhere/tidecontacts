@@ -13,7 +13,7 @@ ApplicationWindow {
     visible: true
     title: backend.demo ? qsTr("TideContacts — Demo profile") : qsTr("TideContacts — Local profile")
     color: Ink.paper
-    Material.theme: Material.Light
+    Material.theme: Ink.dark ? Material.Dark : Material.Light
     Material.accent: Ink.accent
     Material.foreground: Ink.ink
     Material.background: Ink.paper
@@ -28,7 +28,7 @@ ApplicationWindow {
     readonly property bool compact: width < 810
     readonly property bool hasRail: width >= 1010
     readonly property bool sceneHasRecord: recordPane.visible && recordPane.hasRecord
-    readonly property bool dialogOpen: editor.visible || confirm.visible || keys.visible
+    readonly property bool dialogOpen: editor.visible || confirm.visible || keys.visible || commandPalette.visible
     // Single-letter keys act only when no text field or combo box owns the keyboard.
     readonly property bool typing: activeFocusItem !== null && (activeFocusItem.hasOwnProperty("cursorPosition") || activeFocusItem.hasOwnProperty("popup"))
     readonly property bool keysActive: backend.ready && !dialogOpen && !backend.writing && !typing
@@ -118,7 +118,10 @@ ApplicationWindow {
 
     function listMove(delta) {
         if (recordPane.activeFocus || !indexPane.visible) {
-            recordPane.scrollBy(delta * 56)
+            if (recordPane.isBoard)
+                recordPane.boardStep(delta > 0 ? 1 : -1)
+            else
+                recordPane.scrollBy(delta * 56)
             return
         }
         if (backend.rows.length === 0)
@@ -128,7 +131,10 @@ ApplicationWindow {
     }
     function listEdge(last) {
         if (recordPane.activeFocus || !indexPane.visible) {
-            recordPane.scrollEdge(last)
+            if (recordPane.isBoard)
+                recordPane.boardStep(last ? 1000 : -1000)
+            else
+                recordPane.scrollEdge(last)
             return
         }
         if (backend.rows.length === 0)
@@ -224,6 +230,35 @@ ApplicationWindow {
     Key { sequence: "Shift+T"; run: () => root.newLinked("tasks") }
     Key { sequence: "Shift+A"; run: () => root.newLinked("activities") }
     Key { sequence: "Q"; run: () => root.close() }
+    Key { sequence: "Shift+R"; enabled: root.keysActive && recordPane.hasRecord && recordPane.reopenable; run: () => backend.reopenTask() }
+    Key { sequences: [">", "Shift+."]; enabled: root.keysActive && recordPane.hasRecord && recordPane.isBoard; run: () => recordPane.boardMove(1) }
+    Key { sequences: ["<", "Shift+,"]; enabled: root.keysActive && recordPane.hasRecord && recordPane.isBoard; run: () => recordPane.boardMove(-1) }
+    Key { sequences: [":", "Shift+;"]; run: () => commandPalette.begin(root.paletteCommands()) }
+
+    function paletteCommands() {
+        const has = recordPane.hasRecord
+        const linkable = has && ["people", "organizations", "projects"].includes(backend.recordKind)
+        const out = workspaces.map((entry, index) => ({ label: qsTr("Go to %1").arg(entry.label), hint: String(index + 1), enabled: true, run: () => chooseWorkspace(entry.key) }))
+        const more = [
+            { label: qsTr("Find in this workspace"), hint: "/", enabled: true, run: () => findRecord() },
+            { label: qsTr("New record"), hint: "n", enabled: addRecord.visible && addRecord.enabled, run: () => startEdit(true) },
+            { label: qsTr("Edit record"), hint: "e", enabled: has && recordPane.editable, run: () => startEdit(false) },
+            { label: qsTr("Complete task"), hint: "c", enabled: has && recordPane.completable, run: () => confirm.begin("complete", {}) },
+            { label: qsTr("Reopen task"), hint: "R", enabled: has && recordPane.reopenable, run: () => backend.reopenTask() },
+            { label: backend.record.Archived ? qsTr("Restore contact") : qsTr("Archive contact"), hint: "a", enabled: has && recordPane.isContact,
+              run: () => confirm.begin(backend.record.Archived ? "restore" : "archive", {}) },
+            { label: qsTr("New task for this record"), hint: "T", enabled: linkable, run: () => newLinked("tasks") },
+            { label: qsTr("New activity for this record"), hint: "A", enabled: linkable, run: () => newLinked("activities") },
+            { label: qsTr("Move pipeline item to the next stage"), hint: ">", enabled: has && recordPane.isBoard, run: () => recordPane.boardMove(1) },
+            { label: qsTr("Move pipeline item to the previous stage"), hint: "<", enabled: has && recordPane.isBoard, run: () => recordPane.boardMove(-1) },
+            { label: qsTr("Next view or sort"), hint: "]", enabled: true, run: () => cycleView(1) },
+            { label: qsTr("Previous view or sort"), hint: "[", enabled: true, run: () => cycleView(-1) },
+            { label: qsTr("Refresh the workspace"), hint: "F5", enabled: true, run: () => backend.refresh() },
+            { label: qsTr("Keyboard shortcuts"), hint: "?", enabled: true, run: () => keys.open() },
+            { label: qsTr("Quit"), hint: "q", enabled: true, run: () => root.close() }
+        ]
+        return out.concat(more)
+    }
     Key { sequence: "1"; run: () => root.chooseWorkspace("people") }
     Key { sequence: "2"; run: () => root.chooseWorkspace("organizations") }
     Key { sequence: "3"; run: () => root.chooseWorkspace("tasks") }
@@ -278,6 +313,20 @@ ApplicationWindow {
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
+        // Symbol keys differ between layouts, so they are also matched by the character typed.
+        Keys.onPressed: event => {
+            if (!root.keysActive || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)))
+                return
+            if (event.text === ">" && recordPane.hasRecord && recordPane.isBoard)
+                recordPane.boardMove(1)
+            else if (event.text === "<" && recordPane.hasRecord && recordPane.isBoard)
+                recordPane.boardMove(-1)
+            else if (event.text === ":")
+                commandPalette.begin(root.paletteCommands())
+            else
+                return
+            event.accepted = true
+        }
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: compactNav.implicitHeight + 12
@@ -539,12 +588,14 @@ ApplicationWindow {
                 onEditRequested: root.startEdit(false)
                 onArchiveRequested: archived => confirm.begin(archived ? "archive" : "restore", {})
                 onCompleteRequested: confirm.begin("complete", {})
+                onReopenRequested: backend.reopenTask()
                 onMoveRequested: item => confirm.begin("move", item)
             }
         }
     }
 
     RecordEditor { id: editor }
+    CommandPalette { id: commandPalette }
 
     Dialog {
         id: confirm
@@ -628,7 +679,7 @@ ApplicationWindow {
           contentWidth: availableWidth
           Explanation {
             width: parent.width
-            text: qsTr("Ctrl+K   Find a record in this workspace\nAlt+1   Focus workspace navigation\nAlt+2   Focus the record index\nAlt+3   Focus the dossier\n↑ / ↓   Move inside the index\nEnter   Open the focused record\nEsc   Return to the previous record or index\nCtrl+N   Create a record\nF5   Refresh the workspace\nCtrl+Q   Close the window\n\nWhen no text field has focus:\nj / k   Move down / up (scrolls the dossier when it has focus)\ng / G   First / last record; Home, End, PgUp, PgDn also work\nl   Open the record and focus its dossier\nh   Back to the index\n1–6   Switch workspace\n/   Find in this workspace\nn / e   New / edit\nc   Complete a task\na   Archive or restore a contact\n[ / ]   Previous / next view or sort (s also cycles contact sorts)\nT / A   New task / activity linked to the open person, organization or project\nq   Quit")
+            text: qsTr("Ctrl+K   Find a record in this workspace\nAlt+1   Focus workspace navigation\nAlt+2   Focus the record index\nAlt+3   Focus the dossier\n↑ / ↓   Move inside the index\nEnter   Open the focused record\nEsc   Return to the previous record or index\nCtrl+N   Create a record\nF5   Refresh the workspace\nCtrl+Q   Close the window\n\nWhen no text field has focus:\n:   Command palette (every available command, with its key)\nj / k   Move down / up (scrolls the dossier; on a pipeline, moves the item cursor)\ng / G   First / last record; Home, End, PgUp, PgDn also work\nl   Open the record and focus its dossier\nh   Back to the index\n1–6   Switch workspace\n/   Find in this workspace\nn / e   New / edit\nc / R   Complete / reopen a task\n> / <   Move the pipeline item to the next / previous stage\na   Archive or restore a contact\n[ / ]   Previous / next view or sort (s also cycles contact sorts)\nT / A   New task / activity linked to the open person, organization or project\nq   Quit")
             lineHeight: 1.6
           }
         }
