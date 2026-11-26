@@ -1,13 +1,15 @@
 #!/bin/sh
-# Build and launch the graphical clients on the fictional demo profile.
-#   scripts/graphical.sh web       browser client (opens your default browser)
-#   scripts/graphical.sh desktop   Qt desktop client (Community records only)
+# Build and launch TideContacts on the fictional demo profile.
+#   scripts/demo.sh tui       terminal UI in this terminal
+#   scripts/demo.sh web       browser client (opens your default browser)
+#   scripts/demo.sh desktop   Qt desktop client (Community records only)
+#   scripts/demo.sh all       web server and browser in the background, terminal UI here
 # Set REBUILD=1 to rebuild the browser assets. Set NO_PRO=1 to skip Professional.
 # Run from anywhere; paths are resolved from this script.
 set -eu
 
 mode=${1:-web}
-case "$mode" in web | desktop) ;; *) echo "usage: $0 web|desktop" >&2; exit 2 ;; esac
+case "$mode" in tui | web | desktop | all) ;; *) echo "usage: $0 tui|web|desktop|all" >&2; exit 2 ;; esac
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 pro=$root/../tidecontacts-pro
@@ -19,11 +21,13 @@ export TIDECONTACTS_EXTENSIONS_DIR=$ext
 export TIDECONTACTS_DEV_ENTITLEMENTS='*' # development only, not a licence
 
 echo "== Building"
-if [ ! -f web/dist/index.html ] || [ "${REBUILD:-}" = 1 ]; then
-	(cd web && npm ci && npm run build)
-fi
 go build -buildvcs=false -o bin/tidecontacts ./cmd/tidecontacts
-go build -tags webdist -buildvcs=false -o bin/tidecontacts-web ./cmd/tidecontacts-web
+if [ "$mode" != tui ]; then
+	if [ ! -f web/dist/index.html ] || [ "${REBUILD:-}" = 1 ]; then
+		(cd web && npm ci && npm run build)
+	fi
+	go build -tags webdist -buildvcs=false -o bin/tidecontacts-web ./cmd/tidecontacts-web
+fi
 
 if [ "${NO_PRO:-}" != 1 ] && [ -d "$pro" ]; then
 	echo "== Professional extension (development entitlements)"
@@ -35,6 +39,10 @@ if [ "${NO_PRO:-}" != 1 ] && [ -d "$pro" ]; then
 	bin/tidecontacts --demo sales demo-seed --yes >/dev/null 2>&1 || true
 else
 	echo "== Professional skipped; Sales, Business and Automation will not appear"
+fi
+
+if [ "$mode" = tui ]; then
+	exec bin/tidecontacts --demo
 fi
 
 if [ "$mode" = desktop ]; then
@@ -57,6 +65,13 @@ url=$(head -n 1 "$log")
 [ -n "$url" ] || { echo "The server did not start." >&2; exit 1; }
 echo
 echo "Open: $url"
-echo "(Ctrl+C stops the server)"
 command -v xdg-open >/dev/null 2>&1 && xdg-open "$url" >/dev/null 2>&1 || true
-wait "$server"
+
+if [ "$mode" = all ]; then
+	echo "(the terminal UI starts next; quitting it stops the web server)"
+	sleep 1
+	bin/tidecontacts --demo
+else
+	echo "(Ctrl+C stops the server)"
+	wait "$server"
+fi
