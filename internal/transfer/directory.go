@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/mail"
 	"os"
 	"path/filepath"
 	"sort"
@@ -109,31 +110,46 @@ func hasVCardHeader(path string) (bool, error) {
 	return bytes.EqualFold(bytes.TrimSpace(first), []byte("BEGIN:VCARD")), nil
 }
 
-// DecodeVCards parses one vCard-format blob — a local file's bytes, or one
-// fetched over the network — into directory cards. name identifies the
-// source for error messages. seen deduplicates by UID (or by name+position,
-// for a card with none) across every blob decoded into the same snapshot, so
-// callers share one seen map across files or fetched contacts.
-// dropInvalidWebsites removes website methods that still aren't a valid
-// http(s) URL after Normalize's scheme-adding pass (for example an ftp://
-// link, or a value Google exported with stray characters). A connected
-// directory can't be fixed from inside TideContacts — the source account
-// owns the data — so one unusable website drops silently rather than
+// dropUnusableMethods removes methods a connected source exported in an
+// unusable state: a blank value, an email net/mail rejects, or a website that
+// is still not a valid http(s) URL after Normalize's scheme-adding pass (for
+// example an ftp:// link, or a value Google exported with stray characters).
+// A connected directory can't be fixed from inside TideContacts — the source
+// account owns the data — so one unusable field drops silently rather than
 // rejecting the whole card and blocking every other contact's sync.
-func dropInvalidWebsites(c *domain.Contact) {
+func dropUnusableMethods(c *domain.Contact) {
 	if c.Website != "" && !domain.URLValid(c.Website) {
 		c.Website = ""
 	}
 	kept := c.Methods[:0]
 	for _, m := range c.Methods {
-		if m.Kind == "website" && !domain.URLValid(m.Value) {
+		if m.Kind == "address" {
+			kept = append(kept, m)
 			continue
+		}
+		if strings.TrimSpace(m.Value) == "" {
+			continue
+		}
+		switch m.Kind {
+		case "email":
+			if _, err := mail.ParseAddress(m.Value); err != nil {
+				continue
+			}
+		case "website":
+			if !domain.URLValid(m.Value) {
+				continue
+			}
 		}
 		kept = append(kept, m)
 	}
 	c.Methods = kept
 }
 
+// DecodeVCards parses one vCard-format blob — a local file's bytes, or one
+// fetched over the network — into directory cards. name identifies the
+// source for error messages. seen deduplicates by UID (or by name+position,
+// for a card with none) across every blob decoded into the same snapshot, so
+// callers share one seen map across files or fetched contacts.
 func DecodeVCards(ctx context.Context, name string, data []byte, seen map[string]bool) ([]domain.DirectoryCard, error) {
 	var cards []domain.DirectoryCard
 	decoder := vcard.NewDecoder(bytes.NewReader(bytes.TrimPrefix(data, []byte{239, 187, 191})))
@@ -179,7 +195,7 @@ func DecodeVCards(ctx context.Context, name string, data []byte, seen map[string
 			contact.Memberships[i].OrganizationID = ""
 		}
 		contact.Normalize()
-		dropInvalidWebsites(&contact)
+		dropUnusableMethods(&contact)
 		if err := contact.Validate(); err != nil {
 			return cards, fmt.Errorf("%s, card %d: %w", name, count, err)
 		}
