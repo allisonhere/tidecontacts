@@ -58,6 +58,7 @@ permissions must never be presented as OS-level isolation.
 | `events.publish` | Declared types only, identifier payloads only (extra fields rejected), host-stamped source, ≤ 1 000 per request, never delivered back to extensions |
 | `records.resolve` | Read permission per kind; ≤ 500 ids; minimal projection; a wrong-kind id looks like a missing one |
 | Development entitlements | Opt-in by environment variable, labelled in every decision and banner, malformed value grants nothing |
+| Entitlement attestation | An extension answers only for the `pro.*` capabilities it provides, only when the user enables it, bound to the approved executable's digest and an optional expiry; failure or a bad answer denies. A statement by the extension, not a licence check: any program the user approves can say yes for itself, so the extension must enforce its own licence on every request (spec §9.8) |
 
 ## Added in host 0.4.0
 

@@ -128,6 +128,7 @@ Environment: `PATH=/usr/bin:/bin`, `LANG=C.UTF-8`, `TIDECONTACTS_EXTENSION_ID`,
 | `command.run` | `{command, args:{string:string}}` | Content (below) |
 | `panel.render` | `{panel, entity_id}` | Content |
 | `event.deliver` | `{event: Event}` | `{}` |
+| `entitlement.status` | `{}` | `{"capabilities":[string],"expires":RFC 3339?}` — only for an extension that provides `pro.*` capabilities, only at enable (§9.8); no host calls are available while it runs |
 
 ### Extension → host calls
 
@@ -320,6 +321,36 @@ so. A malformed value grants nothing.
 `contact.deleted` and `organization.deleted` (when a save marks the record
 deleted) and a `related_id` on `contact.merged` naming the merged-away record,
 which is also marked deleted with `merged_into` on the survivor.
+
+### 9.8 Entitlement attestation (`entitlement.status`)
+
+The Community host has no licence format and no key, so it cannot decide a
+commercial entitlement itself. For a `pro.*` capability the **extension that
+provides it** answers instead:
+
+- When the user enables an extension that provides `pro.*` capabilities (after
+  approving the exact executable), the host runs it once with
+  `entitlement.status` and stores the answer in its own state file:
+  `{"capabilities": ["pro.opportunities", ...] or ["pro.*"], "expires": "<RFC 3339>"}`.
+  `pro.*` stands for every `pro.*` capability *that extension provides*.
+- Only ids the extension provides itself count. Naming another extension's
+  capability, or a non-`pro.` one, is ignored, so an extension can never entitle
+  someone else's capability and the Community provider is never widened for
+  anything else.
+- The answer is used by the entitlement provider (resolution, every host call,
+  `entitlement.check`, MCP and graphical reads) until `expires` passes or the
+  executable's digest changes. A changed executable needs re-approval anyway.
+- No host calls are available while `entitlement.status` runs, so it must be
+  answerable from the extension's own files, offline.
+- An error, an unusable answer, an invalid or past `expires`, or more than 64
+  ids deny: the capability stays unentitled, and any earlier answer is cleared.
+- Discovery never runs extension code. The answer is refreshed only by `extensions
+  enable` (re-run it after installing, renewing or removing a licence).
+- This is a statement by the extension, not a licence check by the host. The
+  extension must keep enforcing its own licence on every request; the host only
+  stops getting in the way of an extension that says it is licensed. Decisions
+  made this way carry source `extension`. `TIDECONTACTS_DEV_ENTITLEMENTS` is
+  unchanged and still labelled "not a license".
 
 ## 10. Panel views and shared attention (host 0.4.0, API v1)
 

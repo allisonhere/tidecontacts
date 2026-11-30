@@ -142,6 +142,11 @@ type Manager struct {
 	stop     context.CancelFunc
 	wg       sync.WaitGroup
 	sub      *Subscription
+	// att maps a "pro." capability to the end of the attestation covering it
+	// (zero for none). It has its own lock because the entitlement provider is
+	// consulted both with and without mu held.
+	attMu sync.RWMutex
+	att   map[string]time.Time
 }
 
 // New builds a Manager. Call Discover before use.
@@ -155,7 +160,8 @@ func New(o Options) *Manager {
 	if o.Timeout <= 0 {
 		o.Timeout = DefaultTimeout
 	}
-	m := &Manager{o: o, recs: map[string]*record{}, reg: NewRegistry()}
+	m := &Manager{o: o, recs: map[string]*record{}, reg: NewRegistry(), att: map[string]time.Time{}}
+	m.o.Entitlements = attestedEntitlements{base: o.Entitlements, m: m}
 	m.ctx, m.stop = context.WithCancel(context.Background())
 	return m
 }
@@ -231,6 +237,9 @@ func (m *Manager) Discover(ctx context.Context) error {
 // resolveLocked derives statuses, the registry and activation candidates.
 func (m *Manager) resolveLocked(st stateFile) {
 	m.reg = NewRegistry()
+	m.attMu.Lock()
+	m.att = map[string]time.Time{}
+	m.attMu.Unlock()
 	ctx := context.Background()
 	for _, id := range m.order {
 		r := m.recs[id]
@@ -291,6 +300,7 @@ func (m *Manager) resolveLocked(st stateFile) {
 			continue
 		}
 		r.execSHA = sum
+		m.loadAttestedLocked(r)
 		// Only the extension's own declared entitlement gates it as a whole.
 		// Each provided pro. capability is entitled (or not) independently below,
 		// so a partial entitlement enables exactly what it covers.
@@ -482,6 +492,19 @@ func (m *Manager) Enable(ctx context.Context, id string, approve bool) error {
 	prev, _ := readState(m.o.StateFile)
 	if err := m.update(id, func(e *stateEntry) { e.Enabled, e.Granted, e.ExecSHA256, e.Version = true, perms, sum, version }); err != nil {
 		return err
+	}
+	// An extension that provides "pro." capabilities states which of them it
+	// honours (see entitlement_attest.go). A failure leaves the capabilities
+	// unentitled, exactly as before; it never blocks enabling by itself.
+	if err := m.refreshAttestation(ctx, id); err != nil {
+		m.o.Logger.Warn("entitlement.status failed", "extension", id, "error", Clean(err.Error(), 200, false))
+	}
+	// A rollback must not bring back an attestation the extension just
+	// withdrew: carry the fresh answer into the state to restore.
+	cur, _ := readState(m.o.StateFile)
+	if pe, had := prev.Extensions[id]; had {
+		pe.Attested = cur.Extensions[id].Attested
+		prev.Extensions[id] = pe
 	}
 	if err := m.Discover(ctx); err != nil {
 		return err

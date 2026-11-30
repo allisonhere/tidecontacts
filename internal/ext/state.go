@@ -19,6 +19,9 @@ type stateEntry struct {
 	ExecSHA256 string         `json:"executable_sha256,omitempty"`
 	Version    string         `json:"approved_version,omitempty"`
 	Config     map[string]any `json:"config,omitempty"`
+	// Attested is the extension's own answer to entitlement.status, recorded when
+	// the user enabled it. See entitlement_attest.go.
+	Attested *Attestation `json:"attested,omitempty"`
 }
 
 type stateFile struct {
