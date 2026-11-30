@@ -32,7 +32,7 @@ no arguments, working directory = the extension directory.
 | `entitlement` | string | no | Capability id the entitlement provider must allow; re-checked on every host call |
 | `provides` | [[table]] | no | `id`, `version ≥ 1`; id must start with `<extension id>.` or `pro.` |
 | `commands` | [[table]] | no | `id`, `title`, `description`; ≤ 16; needs `commands.register` |
-| `panels` | [[table]] | no | `id`, `title`, `slot`; ≤ 4; needs `ui.register`; slot ∈ {`contact.dossier`} |
+| `panels` | [[table]] | no | `id`, `title`, `slot`; ≤ 4; needs `ui.register`; slot ∈ {`contact.dossier`, `relationship.flow`} |
 | `events.subscribe` | [string] | no | Event types (§6); needs `events.subscribe` and the entity's read permission |
 | `config` | [[table]] | no | `key`, `label`, `type` (`string`,`integer`,`boolean`,`enum`), `default`, `options`, `min`, `max`, `help`; ≤ 16 |
 | `storage` | table | no | `required`, `max_kb` (≤ 1024, default 256); needs `storage.extension` |
@@ -126,7 +126,7 @@ Environment: `PATH=/usr/bin:/bin`, `LANG=C.UTF-8`, `TIDECONTACTS_EXTENSION_ID`,
 | `deactivate` | `{}` | `{}` — best effort, 3 s |
 | `health` | `{}` | `{"ok":bool,"message":string}` |
 | `command.run` | `{command, args:{string:string}}` | Content (below) |
-| `panel.render` | `{panel, entity_id}` | Content |
+| `panel.render` | `{panel, entity_id}` | Content. For a `relationship.flow` panel each line is a box in the Relationships flow chart: `label` (≤ 24) above `text`, an optional `note` (≤ 48), `level` for tone, and an optional `target` that Enter opens (the same kinds as view targets). At most 6 boxes per record are drawn; a slow or failing extension adds none |
 | `event.deliver` | `{event: Event}` | `{}` |
 | `entitlement.status` | `{}` | `{"capabilities":[string],"expires":RFC 3339?}` — only for an extension that provides `pro.*` capabilities, only at enable (§9.8); no host calls are available while it runs |
 

@@ -4,9 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
+
+	"github.com/allisonhere/tidecontacts/internal/domain"
 )
 
 // WorkspaceRef is a workspace contributed by an enabled extension.
@@ -28,6 +31,27 @@ func (m *Manager) Workspaces() []WorkspaceRef {
 		}
 	}
 	return out
+}
+
+// ProWorkspaces reports whether an enabled extension provides the capability
+// that shows the Professional workspaces and the entitlement provider allows
+// it. With no such extension, or one that is unlicensed, it is false and the
+// Community workspaces are the whole menu.
+func (m *Manager) ProWorkspaces(ctx context.Context) bool {
+	m.mu.Lock()
+	provided := false
+	for _, r := range m.recs {
+		if r.status == StatusEnabled && slices.Contains(proProvided(r.m), domain.ProWorkspacesCapability) {
+			provided = true
+			break
+		}
+	}
+	m.mu.Unlock()
+	if !provided || m.o.Entitlements == nil {
+		return false
+	}
+	d, err := m.o.Entitlements.Check(ctx, domain.ProWorkspacesCapability)
+	return err == nil && d.Allowed
 }
 
 // require checks that id is enabled and holds perm (default deny).

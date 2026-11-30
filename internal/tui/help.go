@@ -8,7 +8,7 @@ import (
 
 func (m Model) helpSections() []tideui.HelpSection {
 	groups := []tideui.HelpSection{{Name: "Getting started", Entries: []tideui.HelpEntry{{Key: "ctrl+g", Description: "Open Menu: choose a workspace or action, then Enter."}, {Key: "Navigation", Description: "Menu → record list → details on wide terminals; the menu opens as a modal on smaller terminals."}}}, {Name: "Global"}, {Name: "People & organizations"}, {Name: "Relationships"}, {Name: "Activities"}, {Name: "Tasks"}, {Name: "Projects & pipelines"}, {Name: "Insights"}, {Name: "Appearance & layout"}, {Name: "Import & export"}}
-	for _, c := range m.registry.Commands() {
+	for _, c := range m.visibleCommands() {
 		i := 1
 		switch {
 		case strings.Contains(c.ID, "theme") || strings.Contains(c.ID, "grow") || strings.Contains(c.ID, "shrink") || c.ID == "density":

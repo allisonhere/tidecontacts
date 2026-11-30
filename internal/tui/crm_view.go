@@ -42,6 +42,15 @@ func (m Model) renderRows(r tideui.Renderer, rows []crmRow, cursor int, active b
 	at := 0
 	for i, row := range rows {
 		switch {
+		case row.kind == "flow":
+			chart, _ := row.data.(flowChart)
+			drawn, sel := renderFlow(r, chart, cursor, width, active)
+			if chartHas(chart, cursor) {
+				at = len(lines) + sel
+			}
+			lines = append(lines, drawn...)
+		case row.hidden:
+			// Drawn by the chart row above.
 		case row.kind == "header":
 			lines = append(lines, r.RenderSectionDivider(tideui.SectionDivider{Label: domain.SafeText(row.text), Width: width}, r.Styles.Theme.Bg))
 		case !row.selectable():
@@ -367,8 +376,27 @@ func (m Model) crmStatus() (string, string) {
 		status += " / " + v
 	}
 	hints := "n new  / filter  : commands  ? help"
+	// Views are cycled with [ and ]; say so where the bar has room for it.
+	if m.width >= 100 && len(m.viewNames()) > 1 {
+		hints = "n new  / filter  [ ] views  : commands  ? help"
+	}
 	if n := len(m.crm.nav); n > 0 {
 		hints = "esc ← " + clip(domain.SafeText(m.crm.nav[n-1].name), 18) + "  " + hints
 	}
 	return status, hints
+}
+
+// chartHas reports whether the cursor is on one of the chart's boxes.
+func chartHas(chart flowChart, cursor int) bool {
+	for _, n := range chart.branches {
+		if n.row == cursor {
+			return true
+		}
+		for _, c := range n.children {
+			if c.row == cursor {
+				return true
+			}
+		}
+	}
+	return false
 }

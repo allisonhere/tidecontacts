@@ -29,4 +29,4 @@
 │                                          ││                                                                │
 │                                          ││                                                                │
 └──────────────────────────────────────────┘└────────────────────────────────────────────────────────────────┘
- TASKS / Today                                               n new  / filter  : commands  ? help  ctrl+g Menu 
+ TASKS / Today                                    n new  / filter  [ ] views  : commands  ? help  ctrl+g Menu 

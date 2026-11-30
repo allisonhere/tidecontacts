@@ -138,7 +138,7 @@ func (m Model) activateSetting(id string) (tea.Model, tea.Cmd) {
 		}
 		return m, tea.DisableMouse
 	case "startup":
-		workspaces := domain.Workspaces()
+		workspaces := m.visibleWorkspaces()
 		options := make([]domain.Ref, 0, len(workspaces))
 		for _, w := range workspaces {
 			options = append(options, domain.Ref{ID: w.ID, Name: w.Name})

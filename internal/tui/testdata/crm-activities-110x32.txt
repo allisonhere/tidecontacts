@@ -29,4 +29,4 @@
 │  06:00 msg Activity 18 · Alex Rivera, S  ││                                                                │
 │                                          ││                                                                │
 └──────────────────────────────────────────┘└────────────────────────────────────────────────────────────────┘
- ACTIVITIES / All                                            n new  / filter  : commands  ? help  ctrl+g Menu 
+ ACTIVITIES / All                                 n new  / filter  [ ] views  : commands  ? help  ctrl+g Menu 

@@ -31,7 +31,7 @@ func (m Model) workspaceActions() string {
 
 func (m Model) workspaceNavigation() string {
 	parts := []string{}
-	for i, w := range domain.Workspaces() {
+	for i, w := range m.visibleWorkspaces() {
 		label := fmt.Sprintf("%s %s", m.hint("workspace-"+w.ID), w.Name)
 		if i == m.state.Active {
 			label = "[" + label + "]"
@@ -91,12 +91,15 @@ func (m Model) menuPane() tideui.Pane {
 		if key == ": commands" {
 			key = ""
 		}
-		rowRenderer := r
-		if selected && !m.menuOpen {
+		rowRenderer, locked := r, m.hiddenWorkspaceCommand(c.ID)
+		if locked {
+			rowRenderer = dimmed(r)
+		}
+		if selected && !m.menuOpen && !locked {
 			bg := tideui.MixColors(r.Styles.Theme.Bg, r.Styles.Theme.BorderFocus, .12)
 			rowRenderer.Styles.ItemSelected = rowRenderer.Styles.ItemSelected.Background(bg).Foreground(tideui.ReadableText(r.Styles.Theme.BorderFocus, bg, 4.5))
 		}
-		lines = append(lines, rowRenderer.RenderRow(tideui.Row{Prefix: prefix, Text: label, Suffix: key, Selected: selected}, width))
+		lines = append(lines, rowRenderer.RenderRow(tideui.Row{Prefix: prefix, Text: label, Suffix: key, Selected: selected, Muted: locked}, width))
 	}
 	return tideui.Pane{Title: "Menu", Content: strings.Join(lines, "\n"), Focused: m.menuOpen, ScrollOffset: max(0, m.menuSelected-max(1, m.height-9))}
 }

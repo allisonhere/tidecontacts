@@ -31,12 +31,16 @@ const (
 // crmViews names the views cycled with [ and ]. For Relationships and Projects they
 // are sections of the detail pane; elsewhere they select what the list shows.
 var crmViews = [8][]string{
-	wsRelationships: {"Tree", "People", "Organizations", "Projects", "Profile"},
+	wsRelationships: {"Tree", "Flow", "People", "Organizations", "Projects", "Profile"},
 	wsActivities:    {"All", "Meetings", "Calls", "Notes", "Emails", "Messages", "Conversations", "Events"},
 	wsTasks:         {"Inbox", "Today", "Upcoming", "Waiting", "All", "By person", "By project"},
 	wsProjects:      {"Overview", "People", "Tasks", "Timeline", "Milestones", "Notes"},
 	wsInsights:      {"Inbox", "Radar", "Collections", "Reminders", "Follow-ups"},
 }
+
+// relationshipFlowView is the index of "Flow" in crmViews[wsRelationships].
+const relationshipFlowView = 1
+
 var activityViewTypes = []string{"", "meeting", "call", "note", "email", "message", "conversation", "event"}
 var taskViewKeys = []string{"inbox", "today", "upcoming", "waiting", "", "person", "project"}
 var projectFilters = []string{"", "all", "planned", "active", "on-hold", "completed", "archived"}
@@ -508,6 +512,7 @@ func (m *Model) loadCRMDetail() tea.Cmd {
 	seq, repo, ctx, now := c.detailSeq, c.repo, m.contacts.ctx, clock()
 	today := domain.Day(now)
 	sub := c.lists[m.state.Active].view
+	mgr, ws := m.extensions.mgr, m.state.Active
 	return func() tea.Msg {
 		msg := crmDetailMsg{seq: seq, id: row.id, title: row.text}
 		switch row.kind {
@@ -533,7 +538,11 @@ func (m *Model) loadCRMDetail() tea.Cmd {
 			msg.title, msg.rows, msg.err = it.Title, itemDetail(it, today), e
 		case "person", "organization":
 			conn, e := repo.Connections(ctx, row.id)
-			msg.rows, msg.err = connectionsDetail(conn, sub, today), e
+			var extra []extFlowNode
+			if e == nil && ws == wsRelationships && sub == relationshipFlowView {
+				extra = loadFlowNodes(ctx, mgr, row.id)
+			}
+			msg.rows, msg.err = connectionsDetail(conn, sub, today, extra), e
 		case "extsignal":
 			msg.rows = extSignalDetail(row.data.(ext.SignalRef))
 		case "inbox":

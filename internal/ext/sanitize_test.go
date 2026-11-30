@@ -66,3 +66,32 @@ func FuzzParseManifest(f *testing.F) {
 		}
 	})
 }
+
+func TestFlowLinesKeepOnlyASafeNoteAndTarget(t *testing.T) {
+	c := Content{Lines: []Line{
+		{Label: "deal", Text: "Cedar", Note: "USD 25,000\x1b[31m" + strings.Repeat("x", 80),
+			Target: &Target{Kind: "ext", Workspace: "sales", Tab: "overview", ID: "opp:1"}},
+		{Text: "bad kind", Target: &Target{Kind: "shell", ID: "rm -rf"}},
+		{Text: "bad id", Target: &Target{Kind: "contact", ID: "has space"}},
+		{Text: "plain"},
+	}}
+	out := SanitizeContent(c)
+	if got := out.Lines[0]; strings.Contains(got.Note, "\x1b") || len([]rune(got.Note)) > 48 || got.Target == nil || got.Target.ID != "opp:1" || got.Target.Workspace != "sales" {
+		t.Fatalf("flow line = %+v", got)
+	}
+	if out.Lines[1].Target != nil || out.Lines[2].Target != nil || out.Lines[3].Target != nil {
+		t.Fatalf("unsafe or absent targets survived: %+v", out.Lines)
+	}
+}
+
+func TestManifestAcceptsTheRelationshipFlowSlot(t *testing.T) {
+	base := "id = \"demo-one\"\nname = \"Demo\"\nversion = \"1.0.0\"\napi = 1\ncommand = \"run\"\npermissions = [\"ui.register\"]\n"
+	for _, slot := range []string{SlotContactDossier, SlotRelationshipFlow} {
+		if _, err := ParseManifest([]byte(base + "[[panels]]\nid = \"p\"\ntitle = \"P\"\nslot = \"" + slot + "\"\n")); err != nil {
+			t.Errorf("slot %s rejected: %v", slot, err)
+		}
+	}
+	if _, err := ParseManifest([]byte(base + "[[panels]]\nid = \"p\"\ntitle = \"P\"\nslot = \"relationship.tree\"\n")); err == nil {
+		t.Error("an unknown slot was accepted")
+	}
+}

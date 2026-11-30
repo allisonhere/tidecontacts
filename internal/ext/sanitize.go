@@ -38,6 +38,10 @@ type Line struct {
 	Label string `json:"label,omitempty"`
 	Text  string `json:"text"`
 	Level string `json:"level,omitempty"` // info (default), ok, warn
+	// Note is a short second line, and Target where Enter leads. Only the
+	// relationship.flow slot uses them; other surfaces ignore both.
+	Note   string  `json:"note,omitempty"`
+	Target *Target `json:"target,omitempty"`
 }
 
 // Content is declarative output from an extension: the host chooses layout,
@@ -64,7 +68,8 @@ func SanitizeContent(c Content) Content {
 		if level != "ok" && level != "warn" {
 			level = "info"
 		}
-		out.Lines = append(out.Lines, Line{Label: Clean(l.Label, 24, false), Text: Clean(l.Text, maxLineRunes, false), Level: level})
+		out.Lines = append(out.Lines, Line{Label: Clean(l.Label, 24, false), Text: Clean(l.Text, maxLineRunes, false), Level: level,
+			Note: Clean(l.Note, 48, false), Target: sanitizeTarget(l.Target)})
 	}
 	return out
 }

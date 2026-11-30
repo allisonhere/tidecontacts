@@ -131,6 +131,11 @@ type ConfigOption struct {
 // host implements them.
 const SlotContactDossier = "contact.dossier"
 
+// SlotRelationshipFlow contributes nodes to the Relationships flow chart. The
+// panel's lines are drawn as boxes joined to the selected person or
+// organization; a line's Target is where Enter on its box leads.
+const SlotRelationshipFlow = "relationship.flow"
+
 var (
 	idPattern    = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 	capPattern   = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`)
@@ -303,8 +308,8 @@ func (m Manifest) Validate() error {
 		if err := text("panel title", p.Title, 40, true); err != nil {
 			return err
 		}
-		if p.Slot != SlotContactDossier {
-			return fmt.Errorf("panel %q: unsupported slot %q (supported: %s)", p.ID, p.Slot, SlotContactDossier)
+		if p.Slot != SlotContactDossier && p.Slot != SlotRelationshipFlow {
+			return fmt.Errorf("panel %q: unsupported slot %q (supported: %s, %s)", p.ID, p.Slot, SlotContactDossier, SlotRelationshipFlow)
 		}
 		panels = append(panels, p.ID)
 	}

@@ -190,3 +190,52 @@ func TestDiscoveryNeverAsksTheExtension(t *testing.T) {
 		t.Fatal("Discover ran extension code")
 	}
 }
+
+const workspacesManifest = "entitlement = \"pro.workspaces\"\n[[provides]]\nid = \"pro.workspaces\"\nversion = 1\n"
+
+func TestProWorkspacesNeedAnEnabledEntitledProvider(t *testing.T) {
+	ctx := context.Background()
+	// Nothing installed.
+	if newFixture(t).manager(Options{}).ProWorkspaces(ctx) {
+		t.Fatal("Professional workspaces offered with no extension")
+	}
+	// Installed but not enabled.
+	f := newFixture(t)
+	f.add("pro-ext", workspacesManifest, attestScript(`{"capabilities":["pro.*"]}`))
+	m := f.manager(Options{})
+	if m.ProWorkspaces(ctx) {
+		t.Fatal("offered before the extension was enabled")
+	}
+	if err := m.Enable(ctx, "pro-ext", true); err != nil {
+		t.Fatal(err)
+	}
+	if !m.ProWorkspaces(ctx) {
+		t.Fatal("not offered by an enabled, attested provider")
+	}
+	if err := m.Disable(ctx, "pro-ext"); err != nil {
+		t.Fatal(err)
+	}
+	if m.ProWorkspaces(ctx) {
+		t.Fatal("still offered after the extension was disabled")
+	}
+	// An extension that provides other pro capabilities does not unlock them.
+	g := newFixture(t)
+	g.add("pro-ext", proManifest, attestScript(`{"capabilities":["pro.*"]}`))
+	other := g.manager(Options{})
+	if err := other.Enable(ctx, "pro-ext", true); err != nil {
+		t.Fatal(err)
+	}
+	if other.ProWorkspaces(ctx) {
+		t.Fatal("pro.sales alone unlocked the workspaces")
+	}
+	// Providing the capability is not enough without an attestation for it.
+	h := newFixture(t)
+	h.add("pro-ext", proManifest+"[[provides]]\nid = \"pro.workspaces\"\nversion = 1\n", attestScript(`{"capabilities":["pro.sales"]}`))
+	partial := h.manager(Options{})
+	if err := partial.Enable(ctx, "pro-ext", true); err != nil {
+		t.Fatal(err)
+	}
+	if partial.ProWorkspaces(ctx) {
+		t.Fatal("offered although the licence did not cover pro.workspaces")
+	}
+}

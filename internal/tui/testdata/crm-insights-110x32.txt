@@ -29,4 +29,4 @@
 │  new Task 36 👩‍💻 xxxxxx Unprocessed task  ││                                                                │
 │                                          ││                                                                │
 └──────────────────────────────────────────┘└────────────────────────────────────────────────────────────────┘
- INSIGHTS / Inbox                                            n new  / filter  : commands  ? help  ctrl+g Menu 
+ INSIGHTS / Inbox                                 n new  / filter  [ ] views  : commands  ? help  ctrl+g Menu 

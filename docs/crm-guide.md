@@ -68,6 +68,7 @@ A cadence is measured from the **last recorded interaction** with that person: a
 Workspace 3 lists people and organizations; the middle pane explores the selected one:
 
 - **Tree** — outgoing and incoming relationships, memberships and projects, two levels deep, drawn with line characters.
+- **Flow** — the same connections as a flow chart: the selected record in a box at the top, each connection in a box below it joined by lines, and that connection's own people, members or collaborators stacked beneath with arrows (up to three, then "+N more"). Boxes wrap into more rows when the pane is narrow. `↑`/`↓` walk the boxes in reading order and `Enter` re-roots on the one that is marked. An enabled extension can add boxes of its own; with TideContacts Professional these are the record's open deals and customer lifecycle, and `Enter` opens them in Sales.
 - **People** — everyone connected, with the reasons (relationship, shared organization, shared project, shared activities).
 - **Organizations**, **Projects** — memberships and collaborators.
 - **Profile** — relationship labels and notes, follow-up, important dates and recent history.

@@ -15,6 +15,34 @@ func Workspaces() []Workspace {
 		{"insights", "Insights", "People Inbox, Relationship Radar, smart collections and reminders."},
 	}
 }
+
+// CommunityWorkspaces is how many leading workspaces ship without
+// TideContacts Professional: People, Organizations and Relationships. The rest
+// (Activities, Tasks, Projects, Pipelines, Insights) keep their numbers 4–8 and
+// appear when Professional provides and is entitled to ProWorkspacesCapability.
+// Hiding a workspace removes its tab, key and menu entry only; the records,
+// CLI and MCP resources behind it are unchanged.
+const CommunityWorkspaces = 3
+
+// ProWorkspacesCapability is the capability an extension provides to show
+// workspaces 4–8.
+const ProWorkspacesCapability = "pro.workspaces"
+
+// VisibleWorkspaces lists the workspaces to offer, in their fixed order. Indexes
+// into the result equal indexes into Workspaces.
+func VisibleWorkspaces(pro bool) []Workspace {
+	all := Workspaces()
+	if pro {
+		return all
+	}
+	return all[:CommunityWorkspaces]
+}
+
+// WorkspaceVisible reports whether the workspace at index is offered.
+func WorkspaceVisible(index int, pro bool) bool {
+	return index >= 0 && index < len(VisibleWorkspaces(pro))
+}
+
 func WorkspaceIndex(id string) int {
 	for i, w := range Workspaces() {
 		if w.ID == id {

@@ -62,6 +62,8 @@ type Model struct {
 	mcp                                                         mcpSettings
 	settings                                                    settingsState
 	prefs                                                       Preferences
+	// proTabs overrides the extension manager's answer to hasPro, for tests.
+	proTabs func() bool
 }
 
 func New(load tea.Cmd) Model {
@@ -165,11 +167,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		}
 		n := NewReady(v.Config)
+		n.proTabs = m.proTabs
 		n.prefs = v.Preferences
 		n.width, n.height = m.width, m.height
 		n.contacts.repo = v.Repo
 		n.mcp.state = v.MCP
 		n.extensions.mgr = v.Extensions
+		n.clampWorkspace()
 		n.contacts.ctx = v.Context
 		if n.contacts.ctx == nil {
 			n.contacts.ctx = context.Background()
@@ -381,6 +385,10 @@ func (m Model) dispatch(id string) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if strings.HasPrefix(id, "workspace-") {
+		if m.hiddenWorkspaceCommand(id) {
+			m.feedback = "Requires TideContacts Professional"
+			return m, nil
+		}
 		m.closeExtView()
 		m.crm.nav, m.crm.itemOpen, m.crm.err = nil, false, ""
 		m.contacts.listSeq++
@@ -413,7 +421,7 @@ func (m Model) dispatch(id string) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "down":
 		if m.focus == 0 {
-			m.selected = min(7, m.selected+1)
+			m.selected = min(len(domain.Workspaces())-1, m.selected+1)
 		}
 	case "up":
 		if m.focus == 0 {
@@ -537,7 +545,11 @@ func (m Model) View() string {
 		if i == m.state.Active {
 			suffix = "*"
 		}
-		rows = append(rows, r.RenderRow(tideui.Row{Prefix: prefix, Text: fmt.Sprintf("%d %s", i+1, ws.Name), Suffix: suffix, Selected: i == m.selected && m.focus == 0}, navWidth))
+		rowRenderer, locked := r, m.workspaceLocked(i)
+		if locked {
+			rowRenderer = dimmed(r)
+		}
+		rows = append(rows, rowRenderer.RenderRow(tideui.Row{Prefix: prefix, Text: fmt.Sprintf("%d %s", i+1, ws.Name), Suffix: suffix, Selected: i == m.selected && m.focus == 0, Muted: locked}, navWidth))
 	}
 	contentWidth := max(1, m.width-4)
 	if m.mode() == tideui.SidebarOnly {
@@ -705,7 +717,7 @@ func (m Model) View() string {
 				lines = append(lines, crmHints[m.state.Active]...)
 				lines = append(lines, "")
 			}
-			for _, c := range m.registry.Commands() {
+			for _, c := range m.visibleCommands() {
 				lines = append(lines, fmt.Sprintf("%-18s %s", strings.Join(c.Keys, " / "), c.Label))
 			}
 			m.helpOffset = min(m.helpOffset, max(0, len(lines)-1))

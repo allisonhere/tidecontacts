@@ -42,4 +42,4 @@
 │                                   ││                                              ││                                                                         │
 │                                   ││                                              ││                                                                         │
 └───────────────────────────────────┘└──────────────────────────────────────────────┘└─────────────────────────────────────────────────────────────────────────┘
- PROJECTS / Overview                                                                                           n new  / filter  : commands  ? help  ctrl+g Menu 
+ PROJECTS / Overview                                                                                n new  / filter  [ ] views  : commands  ? help  ctrl+g Menu 

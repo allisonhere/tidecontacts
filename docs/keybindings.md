@@ -15,7 +15,8 @@ Every key below is a command in one registry: the same command runs from its key
 | :, Ctrl+K | Fuzzy command palette |
 | ? | Searchable help browser; categories on the left, shortcuts on the right |
 | Ctrl+G | Focus the workspace/action menu (modal below 120 columns); ↑/↓ previews workspaces, Tab/Right/l enters the list, and n opens New for the highlighted workspace |
-| 1–8 | Switch workspace: People, Organizations, Relationships, Activities, Tasks, Projects, Pipelines, Insights |
+| 1–3 | Switch workspace: People, Organizations, Relationships |
+| 4–8 | With TideContacts Professional: Activities, Tasks, Projects, Pipelines, Insights. Without it they are dimmed in the menu and show "Requires TideContacts Professional" |
 | n / e | New / edit contact or organization |
 | f / a | Toggle favorite / archived |
 | D | Delete with y/n confirmation |

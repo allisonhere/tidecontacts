@@ -639,6 +639,13 @@ func (m Model) crmAction(id string) (Model, tea.Cmd, bool) {
 			}
 			return m, nil, true
 		case detailFocus:
+			if c.cursor < len(c.detail) && c.detail[c.cursor].kind == "flownode" {
+				if n, ok := c.detail[c.cursor].data.(extFlowNode); ok && n.line.Target != nil {
+					next, cmd := m.applyExtCommandResult(n.extension, ext.ActionResult{Open: n.line.Target})
+					return next, cmd, true
+				}
+				return m, nil, true
+			}
 			if c.cursor < len(c.detail) && c.detail[c.cursor].selectable() && c.detail[c.cursor].ref.ID != "" {
 				next, cmd := m.follow(c.detail[c.cursor].ref)
 				return next, cmd, true

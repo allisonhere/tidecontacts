@@ -160,7 +160,7 @@ See [security.md](security.md#limitations) for security-relevant ones.
 * `project.status_changed`, `followup.due` and `reminder.due` are defined but not
   yet emitted. `relationships.write`, `projects.write`, `pipelines.write` are
   defined but have no host API yet.
-* Only one UI slot exists (`contact.dossier`). Navigation entries, dashboard
+* Two UI slots exist: `contact.dossier` and `relationship.flow` (boxes in the Relationships flow chart). Navigation entries, dashboard
   panels, context menus, search providers and settings panels are reserved and
   rejected by the manifest validator until the host renders them.
 * There is no extension installer, marketplace, signature verification or update

@@ -566,7 +566,7 @@ func TestRelationshipExplorerLinkingRemindersAndMerge(t *testing.T) {
 	if c, _ := s.Contact(ctx, alex.ID); len(c.Relationships) != 1 || c.Relationships[0].Type != "climbing partner" {
 		t.Fatalf("%q %+v", m.crm.err, c.Relationships)
 	}
-	for _, view := range []string{"People", "Organizations", "Projects", "Profile"} {
+	for _, view := range []string{"Flow", "People", "Organizations", "Projects", "Profile"} {
 		m = do(m, "]")
 		if !strings.Contains(frame(m), view+" · Alex Rivera") {
 			t.Fatal(view)

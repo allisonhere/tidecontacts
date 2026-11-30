@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -74,7 +75,7 @@ func extSafe(s string, n int) string { return ext.Clean(s, n, false) }
 // extCommandRegistry adds enabled extension commands to the palette. With no
 // extensions it is exactly the existing registry.
 func (m Model) paletteMatches() []app.Command {
-	matches := m.registry.Filter(m.prompt.Value())
+	matches := slices.DeleteFunc(m.registry.Filter(m.prompt.Value()), func(c app.Command) bool { return m.hiddenWorkspaceCommand(c.ID) })
 	if m.extensions.mgr == nil {
 		return matches
 	}
@@ -84,7 +85,7 @@ func (m Model) paletteMatches() []app.Command {
 		return matches
 	}
 	r := app.Registry{}
-	for _, c := range m.registry.Commands() {
+	for _, c := range m.visibleCommands() {
 		_ = r.Register(c)
 	}
 	for _, w := range spaces {
@@ -502,6 +503,41 @@ func (m *Model) loadExtPanels(seq uint64, id string) tea.Cmd {
 		return extPanelMsg{seq: seq, id: id, rows: rows}
 	}
 }
+
+// loadFlowNodes asks extensions for the boxes they add to a Relationships flow
+// chart. It has a short budget: a slow or failing extension adds nothing and
+// the built-in chart still draws.
+func loadFlowNodes(ctx context.Context, mgr *ext.Manager, id string) []extFlowNode {
+	if mgr == nil || id == "" {
+		return nil
+	}
+	panels := mgr.Panels(ext.SlotRelationshipFlow)
+	if len(panels) == 0 {
+		return nil
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	c, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	var out []extFlowNode
+	for _, p := range panels {
+		content, err := mgr.RenderPanel(c, p.Extension, p.ID, id)
+		if err != nil {
+			continue
+		}
+		for _, l := range content.Lines {
+			if l.Text == "" || len(out) >= maxExtFlowNodes {
+				continue
+			}
+			out = append(out, extFlowNode{extension: p.Extension, line: l})
+		}
+	}
+	return out
+}
+
+// maxExtFlowNodes bounds the boxes extensions may add to one chart.
+const maxExtFlowNodes = 6
 
 // extPanelRows returns contributed rows for the contact on screen.
 func (m Model) extPanelRows(id string) []crmRow {

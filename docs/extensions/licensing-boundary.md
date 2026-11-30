@@ -33,6 +33,16 @@ reservation, not an implementation.
   cannot import `internal/` packages and receive no database handle.
 * Community works without any extension and never requires a commercial
   component. Existing functionality is not gated.
+* **Exception for counsel to review: workspace visibility.** The terminal app
+  opens People, Organizations and Relationships on its own. Activities, Tasks,
+  Projects, Pipelines and Insights (keys 4–8) open only while an enabled
+  extension provides `pro.workspaces` and is entitled to it
+  (`ext.Manager.ProWorkspaces`). Without it they stay in the menu as dimmed,
+  disabled entries. Records, the CLI, MCP and the desktop and web clients are unchanged
+  and nothing is encrypted or withheld. This sits uneasily with the sentence
+  above and with `COMMERCIAL-LICENSING.md`, which keeps tasks, projects and
+  general pipelines in the community offer; it is a product decision recorded
+  here, not a legal conclusion.
 * Entitlement checks sit at the service boundary, but Community ships no
   mechanism that restricts Community features.
 

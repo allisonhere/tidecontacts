@@ -42,4 +42,4 @@
 │                                   ││  08:00 mail Activity 28 · Alex Rivera, Sam   ││                                                                         │
 │                                   ││                                              ││                                                                         │
 └───────────────────────────────────┘└──────────────────────────────────────────────┘└─────────────────────────────────────────────────────────────────────────┘
- ACTIVITIES / All                                                                                              n new  / filter  : commands  ? help  ctrl+g Menu 
+ ACTIVITIES / All                                                                                   n new  / filter  [ ] views  : commands  ? help  ctrl+g Menu 

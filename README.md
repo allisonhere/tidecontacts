@@ -123,7 +123,7 @@ opens as a modal. Workspace number shortcuts and the command palette still work.
 
 `j/k` or arrows move the contact list; the profile updates immediately. Tab and `h/l` move pane focus. `[` and `]` cycle Overview, Contact methods, Organizations, Notes, Relationships, Custom fields and History. Inside the profile, j/k scrolls; PageUp/PageDown and Home/End also work. History contains real local saves, not email activity.
 
-`1` opens People; `2` opens Organizations; `3`–`8` open Relationships, Activities, Tasks, Projects, Pipelines and Insights (see below). `:` or Ctrl+K opens fuzzy commands; `?` shows help. Commands are also available for runtime themes, pane widths and density.
+`1` opens People; `2` opens Organizations; `3` opens Relationships. `4`–`8` (dimmed in the menu until TideContacts Professional is enabled) open Activities, Tasks, Projects, Pipelines and Insights (see below). `:` or Ctrl+K opens fuzzy commands; `?` shows help. Commands are also available for runtime themes, pane widths and density.
 
 `/` starts incremental search. Enter retains the query; Esc clears it. Examples:
 

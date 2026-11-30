@@ -19,11 +19,12 @@ type crmRow struct {
 	text         string
 	meta         string
 	muted        bool
+	hidden       bool       // takes a cursor position but draws no line: a chart draws it
 	ref          domain.Ref // where Enter leads
 	data         any
 }
 
-func (r crmRow) selectable() bool { return r.kind != "header" && r.kind != "text" }
+func (r crmRow) selectable() bool { return r.kind != "header" && r.kind != "text" && r.kind != "flow" }
 
 func head(s string) crmRow { return crmRow{kind: "header", text: s} }
 func txt(s string) crmRow  { return crmRow{kind: "text", text: s} }
@@ -674,12 +675,14 @@ func treeRows(c domain.Connections) []crmRow {
 	return rows
 }
 
-func connectionsDetail(c domain.Connections, sub int, today string) []crmRow {
+func connectionsDetail(c domain.Connections, sub int, today string, extra []extFlowNode) []crmRow {
 	rows := []crmRow{}
 	switch sub {
 	case 0:
 		rows = treeRows(c)
-	case 1:
+	case relationshipFlowView:
+		rows = flowRows(c, extra)
+	case 2:
 		type reason struct {
 			ref  domain.Ref
 			why  []string
@@ -724,7 +727,7 @@ func connectionsDetail(c domain.Connections, sub int, today string) []crmRow {
 		if len(rows) == 0 {
 			rows = append(rows, dim("No connected people recorded."))
 		}
-	case 2:
+	case 3:
 		for _, o := range c.Organizations {
 			status := "past"
 			if o.Current {
@@ -738,7 +741,7 @@ func connectionsDetail(c domain.Connections, sub int, today string) []crmRow {
 		if len(rows) == 0 {
 			rows = append(rows, dim("No organization connections."))
 		}
-	case 3:
+	case 4:
 		for _, p := range c.Projects {
 			rows = append(rows, lnk(p.Project, "proj", p.Project.Name, strings.TrimSpace(p.Project.Role+" · "+p.Status)))
 			for _, who := range p.People {
