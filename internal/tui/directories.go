@@ -155,7 +155,11 @@ func (m Model) updateDirectories(msg tea.Msg) (Model, tea.Cmd, bool) {
 		if googlecontacts.IsAccount(v.snapshot.Path) {
 			unchanged = "Nothing is written back to Google."
 		}
-		t.message = fmt.Sprintf("%d cards found. Press Enter, then y to connect. %s", len(v.snapshot.Cards), unchanged)
+		found := fmt.Sprintf("%d cards found", len(v.snapshot.Cards))
+		if v.snapshot.Skipped > 0 {
+			found += fmt.Sprintf("; %d empty skipped", v.snapshot.Skipped)
+		}
+		t.message = fmt.Sprintf("%s. Press Enter, then y to connect. %s", found, unchanged)
 		return m, nil, true
 	case directoryRefreshResult:
 		note := v.note

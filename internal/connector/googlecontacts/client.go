@@ -78,10 +78,11 @@ func fetchFrom(ctx context.Context, collection, email, appPassword string) (doma
 		if total > maxTotal {
 			return snapshot, fmt.Errorf("account exceeds %d MiB", maxTotal>>20)
 		}
-		cards, err := transfer.DecodeVCards(ctx, fmt.Sprintf("contact %d", i+1), data, seen)
+		cards, skipped, err := transfer.DecodeVCards(ctx, fmt.Sprintf("contact %d", i+1), data, seen)
 		if err != nil {
 			return snapshot, err
 		}
+		snapshot.Skipped += skipped
 		snapshot.Cards = append(snapshot.Cards, cards...)
 	}
 	return snapshot, nil

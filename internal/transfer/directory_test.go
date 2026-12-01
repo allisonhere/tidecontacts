@@ -86,6 +86,77 @@ func TestReadDirectoryDropsUnusableEmailInsteadOfRejectingCard(t *testing.T) {
 	}
 }
 
+// TestReadDirectoryDropsEveryFieldValidateRejects covers the rest of what a
+// real address book exports that Validate refuses: an ADR with every component
+// blank, a date-time or free-text date, a second preferred method of one kind
+// and an ORG with only a department. None of them may fail the card.
+func TestReadDirectoryDropsEveryFieldValidateRejects(t *testing.T) {
+	folder := t.TempDir()
+	text := "BEGIN:VCARD\nVERSION:3.0\nUID:one\nFN:One\n" +
+		"ADR;TYPE=HOME:;;;;;;\nADR;TYPE=WORK:\nADR;TYPE=OTHER:;;1 Main St;Town;;;\n" +
+		"BDAY:1985-04-12T00:00:00Z\nANNIVERSARY:sometime in June\n" +
+		"EMAIL;TYPE=INTERNET,PREF:one@example.org\nEMAIL;TYPE=INTERNET,PREF:two@example.org\n" +
+		"ORG:;Engineering\nEND:VCARD\n"
+	if err := os.WriteFile(filepath.Join(folder, "card.vcf"), []byte(text), 0600); err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := ReadDirectory(context.Background(), folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snapshot.Cards) != 1 {
+		t.Fatalf("expected 1 card, got %d", len(snapshot.Cards))
+	}
+	c := snapshot.Cards[0].Contact
+	if c.Birthday != "1985-04-12" || c.Anniversary != "" {
+		t.Fatalf("birthday %q, anniversary %q", c.Birthday, c.Anniversary)
+	}
+	if len(c.Memberships) != 0 {
+		t.Fatalf("nameless organization kept: %v", c.Memberships)
+	}
+	var streets, preferred []string
+	emails := 0
+	for _, m := range c.Methods {
+		if m.Kind == "address" {
+			streets = append(streets, m.Address.Street)
+		}
+		if m.Kind == "email" {
+			emails++
+			if m.Preferred {
+				preferred = append(preferred, m.Value)
+			}
+		}
+	}
+	if len(streets) != 1 || streets[0] != "1 Main St" {
+		t.Fatalf("expected only the filled address to survive, got %v", streets)
+	}
+	if emails != 2 || len(preferred) != 1 || preferred[0] != "one@example.org" {
+		t.Fatalf("expected both emails with the first preferred, got %d emails, preferred %v", emails, preferred)
+	}
+}
+
+// TestReadDirectorySkipsCardWithNothingToShow guards against one card with no
+// name and no usable contact method blocking every other card in the folder.
+func TestReadDirectorySkipsCardWithNothingToShow(t *testing.T) {
+	folder := t.TempDir()
+	files := map[string]string{
+		"empty.vcf": "BEGIN:VCARD\nVERSION:3.0\nUID:empty\nFN:\nN:;;;;\nEMAIL;TYPE=HOME:\nADR;TYPE=HOME:;;;;;;\nEND:VCARD\n",
+		"real.vcf":  "BEGIN:VCARD\nVERSION:3.0\nUID:real\nFN:Real\nEND:VCARD\n",
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(folder, name), []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	snapshot, err := ReadDirectory(context.Background(), folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snapshot.Cards) != 1 || snapshot.Cards[0].Contact.DisplayName != "Real" || snapshot.Skipped != 1 {
+		t.Fatalf("expected Real imported and 1 skipped, got %d cards, %d skipped", len(snapshot.Cards), snapshot.Skipped)
+	}
+}
+
 func TestReadDirectoryDoesNotFollowCardSymlinks(t *testing.T) {
 	folder := t.TempDir()
 	path := filepath.Join(t.TempDir(), "outside.vcf")

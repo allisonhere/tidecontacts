@@ -17,6 +17,8 @@ type DirectoryCard struct {
 type DirectorySnapshot struct {
 	Path  string
 	Cards []DirectoryCard
+	// Skipped counts source cards with no name or contact details to show.
+	Skipped int
 }
 type DirectoryReport struct {
 	Path                               string

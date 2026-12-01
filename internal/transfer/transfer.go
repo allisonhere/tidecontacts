@@ -230,7 +230,7 @@ func fromRow(row, mapping []string) (domain.Contact, error) {
 			address.Country = v
 		}
 	}
-	if strings.Trim(address.String(), "; ") != "" {
+	if !address.Empty() {
 		c.Methods = append(c.Methods, domain.Method{Kind: "address", Address: address, Source: "csv"})
 	}
 	if org != "" && c.Kind == "person" {
@@ -239,8 +239,10 @@ func fromRow(row, mapping []string) (domain.Contact, error) {
 	return c, nil
 }
 func normalizeDate(s string) string {
+	// A vCard date-time ("1985-04-12T00:00:00Z") keeps only its date.
+	date, _, _ := strings.Cut(s, "T")
 	for _, format := range []string{"20060102", "2006-01-02", "--0102"} {
-		if d, e := time.Parse(format, s); e == nil {
+		if d, e := time.Parse(format, date); e == nil {
 			if strings.HasPrefix(s, "--") {
 				return "--" + d.Format("01-02")
 			}

@@ -43,6 +43,9 @@ func (a Address) String() string {
 	return strings.Join([]string{a.POBox, a.Extended, a.Street, a.City, a.Region, a.PostalCode, a.Country}, "; ")
 }
 
+// Empty reports whether no component holds anything but spaces.
+func (a Address) Empty() bool { return strings.Trim(a.String(), "; ") == "" }
+
 type Membership struct {
 	ID, OrganizationID, Organization, Title, Department, Start, End string
 	Current                                                         bool
@@ -207,7 +210,7 @@ func (c Contact) Validate() error {
 		if m.Kind != "address" && m.Value == "" {
 			return fmt.Errorf("method %d needs a value", i+1)
 		}
-		if m.Kind == "address" && strings.Trim(m.Address.String(), "; ") == "" {
+		if m.Kind == "address" && m.Address.Empty() {
 			return fmt.Errorf("address %d is empty", i+1)
 		}
 		if m.Preferred && preferred[m.Kind] {
