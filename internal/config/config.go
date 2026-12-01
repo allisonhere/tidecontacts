@@ -22,6 +22,15 @@ type Config struct {
 	Mouse             bool                `toml:"mouse"`
 	Layout            Layout              `toml:"layout"`
 	Keybindings       map[string][]string `toml:"keybindings"`
+	Updates           Updates             `toml:"updates"`
+}
+
+// Updates controls the release check. TideContacts makes no network call unless
+// you ask for one: CheckOnStartup is off by default, and the updater only ever
+// contacts github.com.
+type Updates struct {
+	CheckOnStartup     bool `toml:"check_on_startup"`
+	CheckIntervalHours int  `toml:"check_interval_hours"`
 }
 type Layout struct {
 	Narrow int     `toml:"narrow"`
@@ -31,7 +40,7 @@ type Layout struct {
 }
 
 func Defaults() Config {
-	return Config{Density: "compact", Theme: "dark", DefaultWorkspace: "people", LogLevel: "info", Layout: Layout{90, 120, .23, .30}, Keybindings: map[string][]string{}}
+	return Config{Density: "compact", Theme: "dark", DefaultWorkspace: "people", LogLevel: "info", Layout: Layout{90, 120, .23, .30}, Keybindings: map[string][]string{}, Updates: Updates{CheckIntervalHours: 24}}
 }
 func (c Config) Validate() error {
 	if c.Density != "compact" && c.Density != "comfortable" {
@@ -51,6 +60,9 @@ func (c Config) Validate() error {
 	}
 	if !(c.Layout.Left >= .15 && c.Layout.Left <= .35 && c.Layout.Right >= .15 && c.Layout.Right <= .35) {
 		return fmt.Errorf("pane ratios must be between 0.15 and 0.35")
+	}
+	if c.Updates.CheckIntervalHours < 1 || c.Updates.CheckIntervalHours > 24*30 {
+		return fmt.Errorf("updates.check_interval_hours must be between 1 and 720")
 	}
 	_, err := c.Registry()
 	return err

@@ -19,7 +19,15 @@ go build ./cmd/tidecontacts
 go install ./cmd/tidecontacts
 ```
 
-`--check` validates configuration and initializes/upgrades the database without opening the TUI. `--due` prints what is due and exits with status 3 when something is; `--notify` sends newly due reminders to the desktop notification service once (both are for your OS scheduler; see [tasks](docs/tasks.md#reminders)). `--version` prints the milestone. Noninteractive output prints guidance and exits. The Makefile disables VCS stamping for source archives and restricted workspaces.
+`--check` validates configuration and initializes/upgrades the database without opening the TUI. `--due` prints what is due and exits with status 3 when something is; `--notify` sends newly due reminders to the desktop notification service once (both are for your OS scheduler; see [tasks](docs/tasks.md#reminders)). `--version` prints the release (`dev` for a build from source). Noninteractive output prints guidance and exits. The Makefile disables VCS stamping for source archives and restricted workspaces.
+
+### Update
+
+`install.sh` installs the latest release into `~/.local/bin`, and TideContacts then updates itself: press `U`, or run `tidecontacts update check` / `update install --yes`. It never replaces a package manager's copy; it shows that package's upgrade command instead. The check is off by default, so the app stays offline until you ask. See [updating](docs/updates.md).
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/allisonhere/tidecontacts/main/install.sh | sh
+```
 
 ### Nix
 

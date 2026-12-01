@@ -62,3 +62,26 @@ func TestKeyOverride(t *testing.T) {
 		t.Fatal("override failed")
 	}
 }
+
+func TestUpdateChecksAreOffByDefaultAndConfigurable(t *testing.T) {
+	d := Defaults()
+	if d.Updates.CheckOnStartup || d.Updates.CheckIntervalHours != 24 {
+		t.Fatalf("defaults must keep the app offline: %+v", d.Updates)
+	}
+	p := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(p, []byte("[updates]\ncheck_on_startup = true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(p)
+	if err != nil || !c.Updates.CheckOnStartup || c.Updates.CheckIntervalHours != 24 {
+		t.Fatalf("partial [updates] lost the interval default: %+v, %v", c.Updates, err)
+	}
+	for _, body := range []string{"[updates]\ncheck_interval_hours = 0\n", "[updates]\ncheck_interval_hours = 100000\n", "[updates]\ncheck_on_startup = \"yes\"\n", "[updates]\nauto_install = true\n"} {
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(p); err == nil {
+			t.Errorf("accepted %q", body)
+		}
+	}
+}

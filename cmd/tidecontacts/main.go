@@ -16,6 +16,7 @@ import (
 	"github.com/allisonhere/tidecontacts/internal/ext/observe"
 	"github.com/allisonhere/tidecontacts/internal/storage/sqlite"
 	"github.com/allisonhere/tidecontacts/internal/tui"
+	"github.com/allisonhere/tidecontacts/internal/version"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
@@ -30,8 +31,16 @@ import (
 	"time"
 )
 
+// restartTarget is set when an in-app update asked to start the new version.
+// It is acted on after run has closed the store and the terminal.
+var restartTarget string
+
 func main() {
-	if err := run(); err != nil {
+	err := run()
+	if err == nil && restartTarget != "" {
+		err = restart(restartTarget)
+	}
+	if err != nil {
 		var commandError *cli.Error
 		if errors.As(err, &commandError) {
 			os.Exit(commandError.ExitCode)
@@ -65,12 +74,12 @@ func run() (result error) {
 	syncMail := flag.String("sync-tidemail", "", "import email activity from an absolute TideMail cache path (read-only)")
 	mailStatus := flag.Bool("tidemail-status", false, "show the last successful TideMail sync")
 	check := flag.Bool("check", false, "initialize and check configuration/database without a terminal")
-	version := flag.Bool("version", false, "show version")
+	showVersion := flag.Bool("version", false, "show version")
 	due := flag.Bool("due", false, "print reminders, follow-ups and commitments that are due, then exit (status 3 when something is due)")
 	notify := flag.Bool("notify", false, "send each newly due reminder to the desktop notification service once, then exit")
 	flag.Parse()
-	if *version {
-		fmt.Println("tidecontacts phase4")
+	if *showVersion {
+		fmt.Println("tidecontacts", version.Current())
 		return nil
 	}
 	if flag.NArg() > 0 {
@@ -178,6 +187,9 @@ func run() (result error) {
 			if prefs.Mouse != nil {
 				c.Mouse = *prefs.Mouse
 			}
+			if prefs.UpdateCheck != nil {
+				c.Updates.CheckOnStartup = *prefs.UpdateCheck
+			}
 			if e = c.Validate(); e != nil {
 				return tui.Ready{Err: e}
 			}
@@ -194,7 +206,7 @@ func run() (result error) {
 		} else {
 			extensions.Start()
 		}
-		return tui.Ready{Config: c, Preferences: prefs, Repo: observed, MCP: store, Context: ctx, Extensions: extensions}
+		return tui.Ready{Config: c, Preferences: prefs, Repo: observed, MCP: store, Context: ctx, Extensions: extensions, Version: version.Current()}
 	}
 	wg.Add(1)
 	// Start once before Run: quitting during initialization still joins and closes resources.
@@ -254,6 +266,7 @@ func run() (result error) {
 			return fmt.Errorf("save preferences: %w", e)
 		}
 	}
+	restartTarget = m.RestartTarget()
 	return nil
 }
 

@@ -81,6 +81,6 @@ In People, mark the duplicate with Space, select the record to keep, and run **M
 
 ## Privacy
 
-All data stays in one local SQLite file with owner-only permissions. There is no telemetry and no network code. The only things that leave the process are files you export, links you open with `o`, and desktop notifications you schedule yourself with `--notify`. Routine logs contain no contact names, task titles or notes.
+All data stays in one local SQLite file with owner-only permissions. There is no telemetry. The only network code is the optional [update check](updates.md), which is off by default, contacts github.com only, and sends nothing about you or your records. The only other things that leave the process are files you export, links you open with `o`, and desktop notifications you schedule yourself with `--notify`. Routine logs contain no contact names, task titles or notes.
 
 See also: [activities](activities.md), [tasks and recurrence](tasks.md), [projects and pipelines](projects-pipelines.md), [People Inbox](inbox.md), [Relationship Radar](radar.md), [smart collections](collections.md), [keys](keybindings.md), [migration and backup](migration-backup.md).

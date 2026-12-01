@@ -222,6 +222,8 @@ func (m Model) overlayPanel(r tideui.Renderer) *tideui.Overlay {
 	u := newSoftUI(r)
 	width, height := m.formSize(72)
 	switch {
+	case m.upd.open:
+		return m.updatesPanel(u)
 	case m.extensions.modal != nil:
 		return m.extensionsPanel(u)
 	case c.confirm != nil:

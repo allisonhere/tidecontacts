@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"strings"
+	"time"
 )
 
 type Ready struct {
@@ -23,7 +24,9 @@ type Ready struct {
 	Context     context.Context
 	Config      config.Config
 	Preferences Preferences
-	Err         error
+	// Version is the running release, or "dev" for a build from a working tree.
+	Version string
+	Err     error
 }
 type overlay int
 
@@ -39,6 +42,12 @@ type Preferences struct {
 	Density          string `json:",omitempty"`
 	DefaultWorkspace string `json:",omitempty"`
 	Mouse            *bool  `json:",omitempty"`
+	// Update state. UpdateCheck overrides updates.check_on_startup from the config
+	// file once changed in Settings; the other two are when the last release
+	// check ran and which version was dismissed.
+	UpdateCheck     *bool  `json:",omitempty"`
+	UpdateChecked   int64  `json:",omitempty"`
+	UpdateDismissed string `json:",omitempty"`
 }
 type Model struct {
 	helpBrowser                                                 tideui.HelpBrowser
@@ -62,6 +71,7 @@ type Model struct {
 	mcp                                                         mcpSettings
 	settings                                                    settingsState
 	prefs                                                       Preferences
+	upd                                                         updateState
 	// proTabs overrides the extension manager's answer to hasPro, for tests.
 	proTabs func() bool
 }
@@ -129,6 +139,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	}
+	if next, cmd, handled := m.updateUpdates(msg); handled {
+		return next, cmd
+	}
 	if next, cmd, handled := m.updateMCP(msg); handled {
 		return next, cmd
 	}
@@ -168,6 +181,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		n := NewReady(v.Config)
 		n.proTabs = m.proTabs
+		n.upd = m.upd
+		if v.Version != "" {
+			n.upd.current = v.Version
+		}
 		n.prefs = v.Preferences
 		n.width, n.height = m.width, m.height
 		n.contacts.repo = v.Repo
@@ -184,6 +201,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			n.crm.lists[wsTasks].view = 1 // Tasks opens on Today
 		}
 		cmd := tea.Batch(n.refreshContacts(), n.loadCRM(), n.loadDue(), n.refreshDirectories(nil))
+		if n.updateDue(time.Now()) {
+			cmd = tea.Batch(cmd, n.checkForUpdate(false))
+		}
 		if v.Config.Mouse {
 			return n, tea.Batch(cmd, tea.EnableMouseCellMotion)
 		}
@@ -441,6 +461,8 @@ func (m Model) dispatch(id string) (tea.Model, tea.Cmd) {
 		m.focus = 1
 		m.editing = true
 		return m, m.search.Focus()
+	case "update":
+		return m.openUpdates()
 	case "palette":
 		m.overlay = palette
 		m.prompt.SetValue("")
@@ -516,9 +538,9 @@ func (m Model) View() string {
 	if !m.ready {
 		return ansi.Truncate("TideContacts | Loading local workspace...", m.width, "")
 	}
-	r := tideui.NewRenderer(m.theme(), tideui.StyleOptions{Density: tideui.Compact})
+	r := tideui.NewRenderer(m.theme(), tideui.StyleOptions{Density: tideui.Compact, ModalShadow: true})
 	if m.settings.open {
-		return m.settingsView(r)
+		return m.settingsModal(r)
 	}
 	w := domain.Workspaces()[m.state.Active]
 	workspace := w.Name
@@ -634,6 +656,12 @@ func (m Model) View() string {
 	if m.crm.due > 0 && m.crm.err == "" {
 		hints = fmt.Sprintf("%d reminder(s) due  ", m.crm.due) + hints
 	}
+	if v := m.updateAvailable(); v != "" && !m.upd.open {
+		hints = "update " + v + " [U]  " + hints
+	}
+	if m.upd.open {
+		status, hints = "UPDATES", ""
+	}
 	if m.contacts.editor != nil || m.crm.form != nil {
 		status, hints = "EDITING", ""
 	}
@@ -661,7 +689,7 @@ func (m Model) View() string {
 	}
 	if m.menuOpen {
 		hints = "→ records  ↑↓ choose  enter open  esc close"
-	} else if m.overlay == none && !m.editing && m.contacts.editor == nil && m.crm.form == nil && m.crm.picker == nil && m.crm.prompt == nil && m.contacts.transfer == nil {
+	} else if m.overlay == none && !m.upd.open && !m.editing && m.contacts.editor == nil && m.crm.form == nil && m.crm.picker == nil && m.crm.prompt == nil && m.contacts.transfer == nil {
 		hints += "  ctrl+g Menu"
 	}
 	if m.mcp.modal != nil {

@@ -1,8 +1,6 @@
 package tui
 
 import (
-	"strings"
-
 	"github.com/allisonhere/tidecontacts/internal/domain"
 	"github.com/allisonhere/tidecontacts/internal/ext"
 	"github.com/allisonhere/tideui"
@@ -42,6 +40,10 @@ var settingsSections = []settingsSection{
 	{"Agents (MCP)", "Local integrations with agent clients", []settingRow{
 		{"mcp-manage", "Manage MCP profiles", "Review tool grants, setup and access history."},
 	}},
+	{"Updates", "Keep TideContacts current", []settingRow{
+		{"update-startup", "Check on startup", "Looks for a newer release on github.com, at most once a day. Off by default: TideContacts stays offline until you ask."},
+		{"update-now", "Check for updates", "Look for a release now. A direct install updates itself; a package manager's copy shows the package's own command."},
+	}},
 	{"About", "TideContacts is a local-first terminal CRM.", nil},
 }
 
@@ -57,7 +59,7 @@ func (m *Model) toggleDensity() {
 func (m Model) settingsHasOverlay() bool {
 	c := m.crm
 	return c.form != nil || c.picker != nil || c.prompt != nil || c.confirm != nil ||
-		m.extensions.modal != nil || m.mcp.modal != nil || m.contacts.transfer != nil
+		m.extensions.modal != nil || m.mcp.modal != nil || m.contacts.transfer != nil || m.upd.open
 }
 
 func (m Model) settingsKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -129,6 +131,13 @@ func (m Model) activateSetting(id string) (tea.Model, tea.Cmd) {
 		m.toggleDensity()
 		m.feedback = "Density changed; saved on exit"
 		return m, nil
+	case "update-startup":
+		on := !m.cfg.Updates.CheckOnStartup
+		m.cfg.Updates.CheckOnStartup, m.prefs.UpdateCheck = on, &on
+		m.feedback = "Update check on startup changed; saved on exit"
+		return m, nil
+	case "update-now":
+		return m.openUpdates()
 	case "mouse":
 		mouse := !m.cfg.Mouse
 		m.cfg.Mouse, m.prefs.Mouse = mouse, &mouse
@@ -172,6 +181,8 @@ func (m Model) settingValue(id string) (value string, disabled bool) {
 		return "Off", false
 	case "startup":
 		return domain.Workspaces()[max(0, domain.WorkspaceIndex(m.cfg.DefaultWorkspace))].Name, false
+	case "update-startup", "update-now":
+		return m.updateSettingValue(id), false
 	case "extensions-manage":
 		disabled = m.extensions.mgr == nil
 	case "mcp-manage":
@@ -206,86 +217,114 @@ func settingsRowHeight(height int) int {
 	return 2
 }
 
+// Settings is a modal over the workspace the user came from, sized like the
+// other forms: the screen behind it stays visible and keeps its layout.
+
+// settingsSize is the modal's inner width and the height of its panes.
+func (m Model) settingsSize() (width, height int) {
+	// Two columns of margin on a narrow terminal, where every column counts for
+	// the labels; the usual form margin otherwise.
+	margin := 6
+	if m.width < 60 {
+		margin = 2
+	}
+	return max(1, min(92, m.width-margin)), min(20, max(3, m.height-8))
+}
+
+// settingsOrigin is the screen cell of the first pane row. The box is centered
+// and framed by a top border, a blank line and the left border; it is
+// height+5 lines tall (border, blank, panes, note, hints, border).
+func (m Model) settingsOrigin() (x, y int) {
+	width, height := m.settingsSize()
+	return max(0, (m.width-(width+2))/2) + 1, max(0, (m.height-(height+5))/2) + 2
+}
+
 func (m Model) settingsMouse(msg tea.MouseMsg) Model {
-	if !m.cfg.Mouse || msg.Action != tea.MouseActionPress || msg.Button != tea.MouseButtonLeft || msg.Y < 3 || msg.Y >= m.height-1 {
+	if !m.cfg.Mouse || msg.Action != tea.MouseActionPress || msg.Button != tea.MouseButtonLeft {
 		return m
 	}
-	left, height := settingsSidebarWidth(m.width), m.height-2
-	if left == 0 || msg.X != left {
-		if left > 0 {
-			m.settings.detail = msg.X > left
+	width, height := m.settingsSize()
+	ox, oy := m.settingsOrigin()
+	x, y := msg.X-ox, msg.Y-oy
+	if x < 0 || x >= width || y < 2 || y >= height {
+		return m
+	}
+	left := settingsSidebarWidth(width)
+	if left > 0 && x == left {
+		return m
+	}
+	if left > 0 {
+		m.settings.detail = x > left
+	}
+	if m.settings.detail {
+		rows, stride := settingsSections[m.settings.section].rows, settingsRowHeight(height)
+		start, end := tideui.VisibleRange(len(rows), m.settings.row, max(1, (height-2)/stride))
+		if index := start + (y-2)/stride; index < end {
+			m.selectSetting(index)
 		}
-		if m.settings.detail {
-			rows, stride := settingsSections[m.settings.section].rows, settingsRowHeight(height)
-			start, end := tideui.VisibleRange(len(rows), m.settings.row, max(1, (height-2)/stride))
-			if index := start + (msg.Y-3)/stride; index < end {
-				m.selectSetting(index)
-			}
-		} else {
-			start, end := tideui.VisibleRange(len(settingsSections), m.settings.section, max(1, height-2))
-			if index := start + msg.Y - 3; index < end {
-				m.selectSetting(index)
-			}
+	} else {
+		start, end := tideui.VisibleRange(len(settingsSections), m.settings.section, max(1, height-2))
+		if index := start + y - 2; index < end {
+			m.selectSetting(index)
 		}
 	}
 	return m
 }
 
-func (m Model) settingsView(r tideui.Renderer) string {
-	w, h := m.width, m.height
-	u := newSoftUI(r)
-	bg := r.Styles.Theme.Bg
-	accent := tideui.ReadableText(u.accent, bg, 4.5)
-	header := " TideContacts / Settings"
-	if m.cfg.Demo {
-		header += "  |  demo"
-	}
-	lines := make([]string, 0, h)
-	lines = append(lines, u.cell(u.style(bg, accent).Bold(true).Render(header), w, bg))
-	if h == 1 {
-		return lines[0]
-	}
-	left, bodyH := settingsSidebarWidth(w), h-2
-	if bodyH > 0 {
-		switch {
-		case left > 0:
-			sidebar := m.settingsSidebar(r, u, left, bodyH)
-			detail := m.settingsDetail(r, u, w-left-1, bodyH)
-			divider := "│"
-			if r.Styles.PlainUI {
-				divider = "|"
-			}
-			rule := u.style(bg, r.Styles.Theme.Border).Render(divider)
-			for i := range sidebar {
-				lines = append(lines, sidebar[i]+rule+detail[i])
-			}
-		case m.settings.detail:
-			lines = append(lines, m.settingsDetail(r, u, w, bodyH)...)
-		default:
-			lines = append(lines, m.settingsSidebar(r, u, w, bodyH)...)
-		}
-	}
-	footer := " ↑↓ move   Tab switch pane   Enter open   Esc close"
-	if m.settings.detail {
-		footer = " ↑↓ move   Tab switch pane   Enter change   Esc back"
-	}
-	if m.feedback != "" {
-		footer = " " + domain.SafeText(m.feedback) + "   ·   Esc back"
-	} else if m.settings.detail && m.crm.err != "" {
-		section := settingsSections[m.settings.section]
-		if len(section.rows) > 0 {
-			switch section.rows[m.settings.row].id {
-			case "radar-settings", "tidemail-status", "tidemail-sync":
-				footer = " " + domain.SafeText(m.crm.err) + "   ·   Esc back"
-			}
-		}
-	}
-	lines = append(lines, u.cell(r.Styles.StatusBar.UnsetPadding().Render(footer), w, r.Styles.Theme.StatusBar))
-	view := strings.Join(lines, "\n")
+// settingsModal draws the workspace as it is without any dialog, then Settings
+// over it, then whatever Settings opened (a picker, a form, MCP, updates).
+func (m Model) settingsModal(r tideui.Renderer) string {
+	base := m
+	base.settings.open = false
+	base.overlay = none
+	base.crm.form, base.crm.picker, base.crm.prompt, base.crm.confirm = nil, nil, nil, nil
+	base.extensions.modal, base.mcp.modal, base.contacts.transfer = nil, nil, nil
+	base.upd.open = false
+	view := r.OverlayModal(base.View(), m.settingsPanel(r).Content, m.width, m.height)
 	if p := m.settingsOverlay(r); p != nil {
-		return r.OverlayModal(view, p.Content, w, h)
+		view = r.OverlayModal(view, p.Content, m.width, m.height)
 	}
 	return view
+}
+
+func (m Model) settingsPanel(r tideui.Renderer) *tideui.Overlay {
+	u := newSoftUI(r)
+	width, height := m.settingsSize()
+	var body []string
+	switch left := settingsSidebarWidth(width); {
+	case left > 0:
+		sidebar := m.settingsSidebar(r, u, left, height)
+		detail := m.settingsDetail(r, u, width-left-1, height)
+		divider := "│"
+		if r.Styles.PlainUI {
+			divider = "|"
+		}
+		rule := u.style(u.base, r.Styles.Theme.Border).Render(divider)
+		for i := range sidebar {
+			body = append(body, sidebar[i]+rule+detail[i])
+		}
+	case m.settings.detail:
+		body = m.settingsDetail(r, u, width, height)
+	default:
+		body = m.settingsSidebar(r, u, width, height)
+	}
+	note, isErr := "", false
+	if m.feedback != "" {
+		note = domain.SafeText(m.feedback)
+	} else if m.settings.detail && m.crm.err != "" {
+		if section := settingsSections[m.settings.section]; len(section.rows) > 0 {
+			switch section.rows[m.settings.row].id {
+			case "radar-settings", "tidemail-status", "tidemail-sync":
+				note, isErr = domain.SafeText(m.crm.err), true
+			}
+		}
+	}
+	hints := []string{"↑↓", "move", "tab", "switch pane", "enter", "open", "esc", "close"}
+	if m.settings.detail {
+		hints = []string{"↑↓", "move", "tab", "switch pane", "enter", "change", "esc", "back"}
+	}
+	body = append(body, u.note(note, width, isErr && note != ""), u.hints(width, hints...))
+	return u.panel("Settings", width, body)
 }
 
 func (m Model) settingsOverlay(r tideui.Renderer) *tideui.Overlay {
@@ -301,7 +340,7 @@ func (m Model) settingsOverlay(r tideui.Renderer) *tideui.Overlay {
 }
 
 func settingsPane(u softUI, title string, focused bool, width, height int) []string {
-	bg := u.r.Styles.Theme.Bg
+	bg := u.base
 	lines := make([]string, height)
 	blank := u.cell("", width, bg)
 	for i := range lines {
@@ -312,7 +351,7 @@ func settingsPane(u softUI, title string, focused bool, width, height int) []str
 }
 
 func (m Model) settingsSidebar(r tideui.Renderer, u softUI, width, height int) []string {
-	bg := r.Styles.Theme.Bg
+	bg := u.base
 	lines := settingsPane(u, "Categories", !m.settings.detail, width, height)
 	if height <= 2 {
 		return lines
@@ -331,7 +370,7 @@ func (m Model) settingsSidebar(r tideui.Renderer, u softUI, width, height int) [
 
 func (m Model) settingsDetail(r tideui.Renderer, u softUI, width, height int) []string {
 	section := settingsSections[m.settings.section]
-	bg := r.Styles.Theme.Bg
+	bg := u.base
 	muted := tideui.MutedText(r.Styles.Theme.Fg, bg)
 	lines := settingsPane(u, section.title, m.settings.detail, width, height)
 	if height > 1 {

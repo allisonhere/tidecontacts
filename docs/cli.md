@@ -203,6 +203,8 @@ external-activity ownership and profile isolation.
 
 ## Extensions and capabilities
 
+`tidecontacts update check` reports whether a newer release exists and `tidecontacts update install --yes` replaces this program with it (see [updating](updates.md)). It is the only command that uses the network, and only to reach github.com. A development build reports `"release": false`.
+
 Optional extensions are managed through the same JSON envelope. See the
 [extension guide](extensions/README.md). Nothing here runs unless you enable an
 extension.

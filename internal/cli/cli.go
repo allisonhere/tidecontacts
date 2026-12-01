@@ -33,7 +33,7 @@ func fail(code int, kind, message string) error { return &Error{code, kind, mess
 func usage(message string) error                { return fail(2, "usage", message) }
 func invalid(message string) error              { return fail(3, "invalid_input", message) }
 
-var resources = map[string]bool{"contacts": true, "organizations": true, "tasks": true, "activities": true, "projects": true, "pipelines": true, "items": true, "crm": true, "schema": true, "extensions": true, "capabilities": true, "mcp": true}
+var resources = map[string]bool{"contacts": true, "organizations": true, "tasks": true, "activities": true, "projects": true, "pipelines": true, "items": true, "crm": true, "schema": true, "extensions": true, "capabilities": true, "mcp": true, "update": true}
 
 func Handles(args []string) bool {
 	if rest, _, _, err := globalFlags(args); err == nil && len(rest) > 0 && !strings.HasPrefix(rest[0], "-") && !strings.HasPrefix(args[0], "--sync") {
@@ -65,6 +65,7 @@ const Help = `TideContacts scripting CLI (JSON API version 1)
   items                  list|get|create|update|delete|restore|move
   crm                    export|import
   extensions             list|inspect|permissions|commands|config|health|enable|disable|run|purge-data
+  update                 check (default) | install --yes: look for a newer release on github.com and replace this program with it
   capabilities           list
   mcp                    profiles|profile-set|profile-disable|capabilities|diagnose|config|audit|serve
   schema                 [RESOURCE]
@@ -83,7 +84,7 @@ Options (before or after subcommands):
   --entity ID            person/organization whose tasks/activities to list
   --stage ID             destination stage for items move
   --if-match ETAG        required for pipeline update/archive; from get's etag
-  --yes                  required for delete/archive/restore, and to approve an extension's permissions
+  --yes                  required for delete/archive/restore, to approve an extension's permissions, and for update install
   --set KEY=VALUE        extensions config: change one extension setting
   --json                 explicit JSON output (already the default)
   --help                 show this help without opening a database
@@ -192,6 +193,9 @@ func Run(ctx context.Context, args []string, in io.Reader, out, stderr io.Writer
 			o.query = strings.Join(pos[2:], " ")
 			pos = pos[:2]
 		}
+	}
+	if len(pos) >= 1 && pos[0] == "update" {
+		return runUpdateCommand(ctx, pos, o, out)
 	}
 	if len(pos) >= 1 && (pos[0] == "extensions" || pos[0] == "capabilities") {
 		return runExtensionsCommand(ctx, pos, o, in, out)

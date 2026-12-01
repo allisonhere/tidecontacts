@@ -107,7 +107,7 @@ func Defaults() Registry {
 		{ID: "profile-next", Label: "Next view", Keys: []string{"]"}}, {ID: "profile-previous", Label: "Previous view", Keys: []string{"["}},
 		{ID: "sort", Label: "Cycle sort or status filter", Keys: []string{"s"}}, {ID: "density", Label: "Toggle list density", Keys: nil},
 		{ID: "refresh-address-books", Label: "Refresh connected address books", Keys: nil},
-		{ID: "import-contacts", Label: "Import data…", Keys: []string{"I"}}, {ID: "export-filtered", Label: "Export filtered contacts", Keys: []string{"E"}}, {ID: "export-selected", Label: "Export marked or selected contacts", Keys: nil}, {ID: "export-all", Label: "Export all contacts", Keys: nil},
+		{ID: "update", Label: "Check for updates", Keys: []string{"U"}}, {ID: "import-contacts", Label: "Import data…", Keys: []string{"I"}}, {ID: "export-filtered", Label: "Export filtered contacts", Keys: []string{"E"}}, {ID: "export-selected", Label: "Export marked or selected contacts", Keys: nil}, {ID: "export-all", Label: "Export all contacts", Keys: nil},
 		{ID: "page-down", Label: "Page down", Keys: []string{"pgdown"}}, {ID: "page-up", Label: "Page up", Keys: []string{"pgup"}}, {ID: "top", Label: "Go to top", Keys: []string{"home"}}, {ID: "bottom", Label: "Go to bottom", Keys: []string{"end"}},
 		{ID: "theme-dark", Label: "Use dark theme", Keys: nil}, {ID: "theme-light", Label: "Use light theme", Keys: nil}, {ID: "theme-contrast", Label: "Use high-contrast theme", Keys: nil},
 	} {

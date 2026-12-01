@@ -14,6 +14,7 @@ Every key below is a command in one registry: the same command runs from its key
 | / | Incremental workspace search |
 | :, Ctrl+K | Fuzzy command palette |
 | ? | Searchable help browser; categories on the left, shortcuts on the right |
+| U | Check for updates; install here, or show the package manager's command ([updating](updates.md)) |
 | Ctrl+G | Focus the workspace/action menu (modal below 120 columns); ↑/↓ previews workspaces, Tab/Right/l enters the list, and n opens New for the highlighted workspace |
 | 1–3 | Switch workspace: People, Organizations, Relationships |
 | 4–8 | With TideContacts Professional: Activities, Tasks, Projects, Pipelines, Insights. Without it they are dimmed in the menu and show "Requires TideContacts Professional" |
