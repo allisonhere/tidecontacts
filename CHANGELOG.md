@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.1.0
+
 - Fixed a connected vCard folder or Google account importing nothing when one card held a field TideContacts cannot use (#2). An address with every part blank, a birthday or anniversary that is not a date, a second "preferred" marker on the same kind of method and an organization entry with no name are now left out, like a blank email already was; a birthday written as a date and time keeps its date. A card with no name and no contact details is skipped and counted in the preview instead of blocking every other contact.
 
 - **Self-update, like TideMail and Tide.** `U` (or Settings → Updates) checks GitHub releases and installs the one for your platform after verifying it against the release's `SHA256SUMS`; Enter restarts into it. `tidecontacts update check` and `update install --yes` do the same from the shell. A binary owned by pacman (including the AUR), apt, dnf or Nix is never replaced; the window names the package and shows its own upgrade command (`yay -S` or `paru -S` for a foreign pacman package). A directory you cannot write to falls back to `~/.local/bin` and names the older copy it shadows. The check is **off by default**: nothing contacts the network until you ask, or turn on `[updates] check_on_startup` or Settings → Updates → Check on startup. Release builds carry their version (`--version`); builds from source are `dev` and never check. New: `install.sh`, `scripts/build-release.sh` and a tag-triggered `release.yml`. See `docs/updates.md`.
